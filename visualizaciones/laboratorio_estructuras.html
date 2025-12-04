@@ -1,0 +1,1599 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratorio Interactivo de Estructuras de Datos</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: #f5f5f5;
+            border: none;
+            border-radius: 8px 8px 0 0;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: all 0.3s;
+            color: #666;
+        }
+
+        .tab:hover {
+            background: #e0e0e0;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .structure-container {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 30px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 1024px) {
+            .structure-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .visualization {
+            background: #f9f9f9;
+            border-radius: 10px;
+            padding: 30px;
+            min-height: 500px;
+        }
+
+        .info-panel {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border-radius: 10px;
+            padding: 25px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .info-panel h3 {
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .info-panel h4 {
+            margin-top: 15px;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+
+        .info-panel p {
+            margin-bottom: 10px;
+            line-height: 1.6;
+        }
+
+        .info-panel ul {
+            margin-left: 20px;
+            margin-bottom: 15px;
+        }
+
+        .info-panel li {
+            margin-bottom: 5px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        input, button, select {
+            padding: 12px 20px;
+            font-size: 16px;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+        }
+
+        input, select {
+            width: 150px;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: none;
+        }
+
+        button:hover:not(:disabled) {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        button.danger {
+            background: #f5576c;
+        }
+
+        button.danger:hover:not(:disabled) {
+            background: #e4465a;
+        }
+
+        button.success {
+            background: #4caf50;
+        }
+
+        button.success:hover:not(:disabled) {
+            background: #45a049;
+        }
+
+        /* Estilos para Pila */
+        .stack-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            min-height: 400px;
+            padding: 20px;
+        }
+
+        .stack-item {
+            width: 200px;
+            height: 60px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            margin: 5px 0;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            transition: all 0.3s;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        .stack-item.top {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            transform: scale(1.1);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.3);
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Estilos para Cola */
+        .queue-container {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: center;
+            min-height: 400px;
+            padding: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .queue-item {
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            transition: all 0.3s;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .queue-item.front {
+            background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+            transform: scale(1.1);
+        }
+
+        .queue-item.back {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            transform: scale(1.1);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* Estilos para Lista Enlazada */
+        .list-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 400px;
+            padding: 40px 20px;
+        }
+
+        .list-nodes {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .list-node {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .node-box {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            transition: all 0.3s;
+            animation: nodeAppear 0.3s ease-out;
+        }
+
+        .node-box.head {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            transform: scale(1.1);
+        }
+
+        .arrow {
+            font-size: 30px;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .null-pointer {
+            color: #999;
+            font-size: 18px;
+            font-style: italic;
+        }
+
+        @keyframes nodeAppear {
+            from {
+                opacity: 0;
+                transform: scale(0.5);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .stats {
+            background: #f0f0f0;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .stats p {
+            margin: 5px 0;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .legend {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 8px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 30px;
+            border-radius: 5px;
+        }
+
+        .empty-message {
+            text-align: center;
+            color: #999;
+            font-size: 1.2em;
+            padding: 100px 20px;
+        }
+
+        /* Estilos para Tabla Hash */
+        .hash-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            min-height: 400px;
+            padding: 20px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .hash-bucket {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            padding: 15px;
+            background: #f0f0f0;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .bucket-index {
+            font-weight: bold;
+            color: #667eea;
+            min-width: 80px;
+            font-size: 16px;
+            padding: 8px;
+            background: white;
+            border-radius: 5px;
+            text-align: center;
+        }
+
+        .bucket-items {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            flex: 1;
+            align-items: center;
+        }
+
+        .hash-item {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 120px;
+            animation: hashSlideIn 0.3s ease-out;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .hash-item.highlight {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            transform: scale(1.1);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .hash-item .clave {
+            font-weight: bold;
+            font-size: 15px;
+        }
+
+        .hash-item .valor {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        .empty-bucket {
+            color: #999;
+            font-style: italic;
+            padding: 10px;
+        }
+
+        .arrow-bucket {
+            color: #667eea;
+            font-size: 20px;
+            margin: 0 5px;
+        }
+
+        @keyframes hashSlideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-10px) scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0) scale(1);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🧪 Laboratorio Interactivo de Estructuras de Datos</h1>
+            <p class="subtitle">Explora y experimenta con diferentes estructuras de datos</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('pila')">Pila (Stack)</button>
+            <button class="tab" onclick="switchTab('cola')">Cola (Queue)</button>
+            <button class="tab" onclick="switchTab('lista')">Lista Enlazada</button>
+            <button class="tab" onclick="switchTab('hash')">Tabla Hash</button>
+        </div>
+
+        <!-- Pestaña Pila -->
+        <div id="pila" class="tab-content active">
+            <div class="structure-container">
+                <div class="visualization">
+                    <div class="controls">
+                        <input type="text" id="pila-input" placeholder="Valor a insertar" maxlength="10">
+                        <button onclick="pilaPush()" class="success">Push (Insertar)</button>
+                        <button onclick="pilaPop()" class="danger">Pop (Eliminar)</button>
+                        <button onclick="pilaClear()">Limpiar</button>
+                    </div>
+                    <div class="stack-container" id="pila-container">
+                        <div class="empty-message">La pila está vacía. ¡Inserta algunos elementos!</div>
+                    </div>
+                    <div class="stats">
+                        <p><strong>Tamaño:</strong> <span id="pila-size">0</span></p>
+                        <p><strong>Estado:</strong> <span id="pila-status">Vacía</span></p>
+                        <p><strong>Top:</strong> <span id="pila-top">-</span></p>
+                    </div>
+                    <div class="legend">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);"></div>
+                            <span>Top (Cima)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);"></div>
+                            <span>Elemento</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="info-panel">
+                    <h3>📚 Pila (Stack)</h3>
+                    <h4>¿Qué es una Pila?</h4>
+                    <p>Una pila es una estructura de datos que sigue el principio <strong>LIFO</strong> (Last In, First Out - Último en Entrar, Primero en Salir).</p>
+
+                    <h4>Operaciones Principales:</h4>
+                    <ul>
+                        <li><strong>Push:</strong> Inserta un elemento en la cima - O(1)</li>
+                        <li><strong>Pop:</strong> Elimina el elemento de la cima - O(1)</li>
+                        <li><strong>Top:</strong> Consulta el elemento de la cima sin eliminarlo - O(1)</li>
+                    </ul>
+
+                    <h4>Aplicaciones:</h4>
+                    <ul>
+                        <li>Evaluación de expresiones (Notación Polaca)</li>
+                        <li>Algoritmos de backtracking</li>
+                        <li>Manejo de llamadas a funciones</li>
+                        <li>Deshacer/Rehacer en editores</li>
+                    </ul>
+
+                    <h4>Características:</h4>
+                    <p>✓ Solo puedes agregar/quitar desde la cima<br>
+                    ✓ Acceso restringido al elemento superior<br>
+                    ✓ Tamaño dinámico</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pestaña Cola -->
+        <div id="cola" class="tab-content">
+            <div class="structure-container">
+                <div class="visualization">
+                    <div class="controls">
+                        <input type="text" id="cola-input" placeholder="Valor a insertar" maxlength="10">
+                        <button onclick="colaEnqueue()" class="success">Enqueue (Insertar)</button>
+                        <button onclick="colaDequeue()" class="danger">Dequeue (Eliminar)</button>
+                        <button onclick="colaClear()">Limpiar</button>
+                    </div>
+                    <div class="queue-container" id="cola-container">
+                        <div class="empty-message">La cola está vacía. ¡Inserta algunos elementos!</div>
+                    </div>
+                    <div class="stats">
+                        <p><strong>Tamaño:</strong> <span id="cola-size">0</span></p>
+                        <p><strong>Estado:</strong> <span id="cola-status">Vacía</span></p>
+                        <p><strong>Front:</strong> <span id="cola-front">-</span></p>
+                        <p><strong>Back:</strong> <span id="cola-back">-</span></p>
+                    </div>
+                    <div class="legend">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);"></div>
+                            <span>Front (Frente)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);"></div>
+                            <span>Back (Final)</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="info-panel">
+                    <h3>📚 Cola (Queue)</h3>
+                    <h4>¿Qué es una Cola?</h4>
+                    <p>Una cola es una estructura de datos que sigue el principio <strong>FIFO</strong> (First In, First Out - Primero en Entrar, Primero en Salir).</p>
+
+                    <h4>Operaciones Principales:</h4>
+                    <ul>
+                        <li><strong>Enqueue:</strong> Inserta un elemento al final - O(1)</li>
+                        <li><strong>Dequeue:</strong> Elimina el elemento del frente - O(1)</li>
+                        <li><strong>Front:</strong> Consulta el elemento del frente - O(1)</li>
+                    </ul>
+
+                    <h4>Aplicaciones:</h4>
+                    <ul>
+                        <li>Sistemas de impresión</li>
+                        <li>Breadth-First Search (BFS)</li>
+                        <li>Buffers de datos</li>
+                        <li>Simulación de líneas de espera</li>
+                        <li>Planificación de procesos</li>
+                    </ul>
+
+                    <h4>Características:</h4>
+                    <p>✓ Se inserta al final (back)<br>
+                    ✓ Se elimina del frente (front)<br>
+                    ✓ Como una fila de personas</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pestaña Lista Enlazada -->
+        <div id="lista" class="tab-content">
+            <div class="structure-container">
+                <div class="visualization">
+                    <div class="controls">
+                        <input type="text" id="lista-input" placeholder="Valor" maxlength="10">
+                        <select id="lista-position">
+                            <option value="inicio">Al Inicio</option>
+                            <option value="final">Al Final</option>
+                        </select>
+                        <button onclick="listaInsertar()" class="success">Insertar</button>
+                        <button onclick="listaEliminar()" class="danger">Eliminar</button>
+                        <button onclick="listaClear()">Limpiar</button>
+                    </div>
+                    <div class="list-container" id="lista-container">
+                        <div class="empty-message">La lista está vacía. ¡Inserta algunos elementos!</div>
+                    </div>
+                    <div class="stats">
+                        <p><strong>Tamaño:</strong> <span id="lista-size">0</span></p>
+                        <p><strong>Estado:</strong> <span id="lista-status">Vacía</span></p>
+                    </div>
+                    <div class="legend">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);"></div>
+                            <span>Head (Cabeza)</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="info-panel">
+                    <h3>📚 Lista Enlazada</h3>
+                    <h4>¿Qué es una Lista Enlazada?</h4>
+                    <p>Una lista enlazada es una estructura donde cada elemento (nodo) contiene datos y una referencia al siguiente nodo.</p>
+
+                    <h4>Operaciones Principales:</h4>
+                    <ul>
+                        <li><strong>Insertar al inicio:</strong> O(1)</li>
+                        <li><strong>Insertar al final:</strong> O(n) o O(1) con puntero a cola</li>
+                        <li><strong>Eliminar:</strong> O(n) para buscar, O(1) si tenemos el nodo</li>
+                        <li><strong>Buscar:</strong> O(n)</li>
+                    </ul>
+
+                    <h4>Aplicaciones:</h4>
+                    <ul>
+                        <li>Implementación de pilas y colas</li>
+                        <li>Listas dinámicas</li>
+                        <li>Grafos y árboles</li>
+                        <li>Sistemas de caché</li>
+                    </ul>
+
+                    <h4>Ventajas sobre Arrays:</h4>
+                    <p>✓ Tamaño dinámico<br>
+                    ✓ Inserción/eliminación eficiente<br>
+                    ✓ No desperdicia memoria</p>
+
+                    <h4>Desventajas:</h4>
+                    <p>✗ No hay acceso aleatorio<br>
+                    ✗ Más uso de memoria (punteros)<br>
+                    ✗ Búsqueda más lenta</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pestaña Tabla Hash -->
+        <div id="hash" class="tab-content">
+            <div class="structure-container">
+                <div class="visualization">
+                    <div class="controls">
+                        <input type="text" id="hash-clave" placeholder="Clave" maxlength="15">
+                        <input type="text" id="hash-valor" placeholder="Valor" maxlength="15">
+                        <button onclick="hashInsertar()" class="success">Insertar</button>
+                        <button onclick="hashBuscar()" class="info">Buscar</button>
+                        <button onclick="hashEliminar()" class="danger">Eliminar</button>
+                        <button onclick="hashClear()">Limpiar</button>
+                    </div>
+                    <div class="hash-container" id="hash-container">
+                        <div class="empty-message">La tabla hash está vacía. ¡Inserta algunos elementos!</div>
+                    </div>
+                    <div class="stats">
+                        <p><strong>Tamaño:</strong> <span id="hash-size">0</span></p>
+                        <p><strong>Estado:</strong> <span id="hash-status">Vacía</span></p>
+                        <p><strong>Buckets:</strong> <span id="hash-buckets">7</span></p>
+                        <p><strong>Factor de Carga:</strong> <span id="hash-load">0.00</span></p>
+                    </div>
+                    <div class="legend">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);"></div>
+                            <span>Elemento Destacado</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);"></div>
+                            <span>Elemento</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="info-panel">
+                    <h3>📚 Tabla Hash</h3>
+                    <h4>¿Qué es una Tabla Hash?</h4>
+                    <p>Una tabla hash es una estructura que mapea claves a valores usando una función hash para calcular un índice en un array de buckets.</p>
+
+                    <h4>Operaciones Principales:</h4>
+                    <ul>
+                        <li><strong>Insertar:</strong> O(1) promedio, O(n) peor caso</li>
+                        <li><strong>Buscar:</strong> O(1) promedio, O(n) peor caso</li>
+                        <li><strong>Eliminar:</strong> O(1) promedio, O(n) peor caso</li>
+                    </ul>
+
+                    <h4>Resolución de Colisiones:</h4>
+                    <p>Este ejemplo usa <strong>encadenamiento</strong>: cada bucket contiene una lista enlazada de elementos con el mismo hash.</p>
+
+                    <h4>Aplicaciones:</h4>
+                    <ul>
+                        <li>Implementación de diccionarios/mapas</li>
+                        <li>Cachés (LRU cache)</li>
+                        <li>Índices en bases de datos</li>
+                        <li>Tabla de símbolos en compiladores</li>
+                        <li>Detección de duplicados</li>
+                        <li>Conteo de frecuencias</li>
+                    </ul>
+
+                    <h4>Ventajas:</h4>
+                    <p>✓ Búsqueda muy rápida O(1) promedio<br>
+                    ✓ Inserción y eliminación eficientes<br>
+                    ✓ Escala bien con muchos datos</p>
+
+                    <h4>Desventajas:</h4>
+                    <p>✗ No mantiene orden<br>
+                    ✗ Peor caso O(n) con muchas colisiones<br>
+                    ✗ Requiere función hash adecuada</p>
+
+                    <h4>Función Hash:</h4>
+                    <p>h(clave) = Σ(clave[i] × 31^i) mod 7</p>
+                    <p>Usa 7 buckets (número primo) para mejor distribución.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ========================================================================
+         * LABORATORIO INTERACTIVO DE ESTRUCTURAS DE DATOS
+         * ========================================================================
+         *
+         * Este sistema educativo permite visualizar y experimentar con diferentes
+         * estructuras de datos fundamentales:
+         *
+         * 1. PILA (Stack) - LIFO (Last In, First Out)
+         * 2. COLA (Queue) - FIFO (First In, First Out)
+         * 3. LISTA ENLAZADA (Linked List) - Estructura dinámica
+         * 4. TABLA HASH (Hash Table) - Búsqueda rápida O(1) promedio
+         *
+         * Cada estructura incluye:
+         * - Operaciones básicas (insertar, eliminar, buscar)
+         * - Visualización interactiva en tiempo real
+         * - Estadísticas y métricas
+         * - Panel educativo con información
+         *
+         * ========================================================================
+         * @author Sistema Educativo de Estructuras de Datos
+         * @version 1.0
+         * ========================================================================
+         */
+
+        // ========================================================================
+        // VARIABLES GLOBALES - Almacenan el estado de cada estructura
+        // ========================================================================
+
+        /**
+         * @type {Array<string>} Pila implementada como array JavaScript
+         * LIFO: Último elemento agregado es el primero en salir
+         */
+        let pila = [];
+
+        /**
+         * @type {Array<string>} Cola implementada como array JavaScript
+         * FIFO: Primer elemento agregado es el primero en salir
+         */
+        let cola = [];
+
+        /**
+         * @type {Nodo|null} Puntero al primer nodo de la lista enlazada
+         * null indica que la lista está vacía
+         */
+        let lista = null;
+
+        /**
+         * @constant {number} HASH_CAPACIDAD - Número de buckets en la tabla hash
+         * Usa número primo (7) para mejor distribución y reducir colisiones
+         */
+        const HASH_CAPACIDAD = 7;
+
+        /**
+         * @type {Array<Array<{clave: string, valor: string}>>} Tabla hash
+         * Array de arrays donde cada bucket contiene una lista de pares clave-valor
+         * Resolución de colisiones por encadenamiento
+         */
+        let tablaHash = [];
+        for (let i = 0; i < HASH_CAPACIDAD; i++) {
+            tablaHash[i] = [];
+        }
+
+        /**
+         * @type {{indice: number, clave: string}|null} Elemento destacado en tabla hash
+         * Se usa para resaltar visualmente el elemento buscado/insertado
+         */
+        let hashHighlighted = null;
+
+        /**
+         * @class Nodo - Representa un nodo en la lista enlazada
+         * @property {string} valor - Valor almacenado en el nodo
+         * @property {Nodo|null} siguiente - Referencia al siguiente nodo (null si es el último)
+         */
+        class Nodo {
+            /**
+             * Constructor de un nodo
+             * @param {string} valor - Valor a almacenar en el nodo
+             */
+            constructor(valor) {
+                this.valor = valor;
+                this.siguiente = null;
+            }
+        }
+
+        // ========================================================================
+        // FUNCIONES DE NAVEGACIÓN ENTRE PESTAÑAS
+        // ========================================================================
+
+        /**
+         * Cambia entre las diferentes pestañas de estructuras de datos
+         * Oculta todas las pestañas y muestra solo la seleccionada
+         *
+         * @param {string} tabName - ID de la pestaña a mostrar ('pila', 'cola', 'lista', 'hash')
+         * @returns {void}
+         *
+         * @example
+         * switchTab('pila'); // Muestra la pestaña de pilas
+         */
+        function switchTab(tabName) {
+            // Ocultar todos los contenidos
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+
+            // Remover clase active de todos los tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            // Mostrar el contenido seleccionado
+            document.getElementById(tabName).classList.add('active');
+
+            // Activar el tab correspondiente
+            event.target.classList.add('active');
+        }
+
+        // ========================================================================
+        // ESTRUCTURA 1: PILA (STACK) - LIFO
+        // ========================================================================
+
+        /**
+         * Agrega un elemento a la cima de la pila (operación Push)
+         * Complejidad temporal: O(1)
+         *
+         * @returns {void}
+         *
+         * Flujo:
+         * 1. Obtiene el valor del input
+         * 2. Valida que no esté vacío
+         * 3. Agrega el elemento al final del array (cima de la pila)
+         * 4. Limpia el input
+         * 5. Actualiza la visualización
+         */
+        function pilaPush() {
+            const input = document.getElementById('pila-input');
+            const valor = input.value.trim();
+
+            if (valor === '') {
+                alert('Por favor ingresa un valor');
+                return;
+            }
+
+            pila.push(valor);
+            input.value = '';
+            renderizarPila();
+        }
+
+        /**
+         * Elimina y retorna el elemento de la cima de la pila (operación Pop)
+         * Complejidad temporal: O(1)
+         *
+         * @returns {void}
+         *
+         * Flujo:
+         * 1. Verifica que la pila no esté vacía
+         * 2. Elimina el último elemento del array (LIFO)
+         * 3. Actualiza la visualización
+         */
+        function pilaPop() {
+            if (pila.length === 0) {
+                alert('La pila está vacía');
+                return;
+            }
+
+            pila.pop();
+            renderizarPila();
+        }
+
+        /**
+         * Vacía completamente la pila
+         *
+         * @returns {void}
+         */
+        function pilaClear() {
+            pila = [];
+            renderizarPila();
+        }
+
+        /**
+         * Renderiza visualmente la pila en el DOM
+         * Los elementos se muestran de abajo hacia arriba (como una pila real)
+         * El elemento superior (top) se destaca visualmente
+         *
+         * @returns {void}
+         *
+         * Complejidad: O(n) donde n es el número de elementos en la pila
+         */
+        function renderizarPila() {
+            const container = document.getElementById('pila-container');
+            container.innerHTML = '';
+
+            if (pila.length === 0) {
+                container.innerHTML = '<div class="empty-message">La pila está vacía. ¡Inserta algunos elementos!</div>';
+            } else {
+                // Renderizar de abajo hacia arriba
+                for (let i = 0; i < pila.length; i++) {
+                    const item = document.createElement('div');
+                    item.className = 'stack-item';
+                    if (i === pila.length - 1) {
+                        item.classList.add('top');
+                    }
+                    item.textContent = pila[i];
+                    container.appendChild(item);
+                }
+            }
+
+            // Actualizar estadísticas
+            document.getElementById('pila-size').textContent = pila.length;
+            document.getElementById('pila-status').textContent = pila.length === 0 ? 'Vacía' : 'Con elementos';
+            document.getElementById('pila-top').textContent = pila.length > 0 ? pila[pila.length - 1] : '-';
+        }
+
+        // Permitir Enter en el input de pila
+        document.getElementById('pila-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                pilaPush();
+            }
+        });
+
+        // ========================================================================
+        // ESTRUCTURA 2: COLA (QUEUE) - FIFO
+        // ========================================================================
+
+        /**
+         * Agrega un elemento al final de la cola (operación Enqueue)
+         * Complejidad temporal: O(1)
+         *
+         * @returns {void}
+         *
+         * Flujo:
+         * 1. Obtiene el valor del input
+         * 2. Valida que no esté vacío
+         * 3. Agrega el elemento al final del array (back de la cola)
+         * 4. Limpia el input
+         * 5. Actualiza la visualización
+         */
+        function colaEnqueue() {
+            const input = document.getElementById('cola-input');
+            const valor = input.value.trim();
+
+            if (valor === '') {
+                alert('Por favor ingresa un valor');
+                return;
+            }
+
+            cola.push(valor);
+            input.value = '';
+            renderizarCola();
+        }
+
+        /**
+         * Elimina y retorna el elemento del frente de la cola (operación Dequeue)
+         * Complejidad temporal: O(1)
+         *
+         * @returns {void}
+         *
+         * Flujo:
+         * 1. Verifica que la cola no esté vacía
+         * 2. Elimina el primer elemento del array (FIFO)
+         * 3. Actualiza la visualización
+         */
+        function colaDequeue() {
+            if (cola.length === 0) {
+                alert('La cola está vacía');
+                return;
+            }
+
+            cola.shift();
+            renderizarCola();
+        }
+
+        /**
+         * Vacía completamente la cola
+         *
+         * @returns {void}
+         */
+        function colaClear() {
+            cola = [];
+            renderizarCola();
+        }
+
+        /**
+         * Renderiza visualmente la cola en el DOM
+         * Los elementos se muestran horizontalmente (como una fila)
+         * El primer elemento (front) y el último (back) se destacan visualmente
+         *
+         * @returns {void}
+         *
+         * Complejidad: O(n) donde n es el número de elementos en la cola
+         */
+        function renderizarCola() {
+            const container = document.getElementById('cola-container');
+            container.innerHTML = '';
+
+            if (cola.length === 0) {
+                container.innerHTML = '<div class="empty-message">La cola está vacía. ¡Inserta algunos elementos!</div>';
+            } else {
+                cola.forEach((valor, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'queue-item';
+                    if (index === 0) {
+                        item.classList.add('front');
+                    }
+                    if (index === cola.length - 1) {
+                        item.classList.add('back');
+                    }
+                    item.textContent = valor;
+                    container.appendChild(item);
+                });
+            }
+
+            // Actualizar estadísticas
+            document.getElementById('cola-size').textContent = cola.length;
+            document.getElementById('cola-status').textContent = cola.length === 0 ? 'Vacía' : 'Con elementos';
+            document.getElementById('cola-front').textContent = cola.length > 0 ? cola[0] : '-';
+            document.getElementById('cola-back').textContent = cola.length > 0 ? cola[cola.length - 1] : '-';
+        }
+
+        // Permitir Enter en el input de cola
+        document.getElementById('cola-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                colaEnqueue();
+            }
+        });
+
+        // ========================================================================
+        // ESTRUCTURA 3: LISTA ENLAZADA (LINKED LIST)
+        // ========================================================================
+
+        /**
+         * Inserta un nuevo nodo en la lista enlazada
+         * Complejidad temporal: O(1) al inicio, O(n) al final
+         *
+         * @returns {void}
+         *
+         * Flujo:
+         * 1. Obtiene el valor del input y la posición (inicio/final)
+         * 2. Crea un nuevo nodo
+         * 3. Si es al inicio: O(1) - el nuevo nodo se convierte en la cabeza
+         * 4. Si es al final: O(n) - recorre hasta el último nodo y agrega
+         * 5. Actualiza la visualización
+         */
+        function listaInsertar() {
+            const input = document.getElementById('lista-input');
+            const valor = input.value.trim();
+            const posicion = document.getElementById('lista-position').value;
+
+            if (valor === '') {
+                alert('Por favor ingresa un valor');
+                return;
+            }
+
+            const nuevoNodo = new Nodo(valor);
+
+            if (posicion === 'inicio') {
+                nuevoNodo.siguiente = lista;
+                lista = nuevoNodo;
+            } else {
+                if (lista === null) {
+                    lista = nuevoNodo;
+                } else {
+                    let actual = lista;
+                    while (actual.siguiente !== null) {
+                        actual = actual.siguiente;
+                    }
+                    actual.siguiente = nuevoNodo;
+                }
+            }
+
+            input.value = '';
+            renderizarLista();
+        }
+
+        /**
+         * Elimina el primer nodo de la lista (cabeza)
+         * Complejidad temporal: O(1)
+         *
+         * @returns {void}
+         *
+         * Nota: En una implementación más completa, podríamos buscar y eliminar
+         * un nodo específico, pero por simplicidad eliminamos siempre el primero
+         */
+        function listaEliminar() {
+            if (lista === null) {
+                alert('La lista está vacía');
+                return;
+            }
+
+            lista = lista.siguiente;
+            renderizarLista();
+        }
+
+        /**
+         * Vacía completamente la lista enlazada
+         *
+         * @returns {void}
+         */
+        function listaClear() {
+            lista = null;
+            renderizarLista();
+        }
+
+        /**
+         * Renderiza visualmente la lista enlazada en el DOM
+         * Cada nodo se muestra como una caja con flechas indicando las conexiones
+         * El primer nodo (head) se destaca visualmente
+         * El último nodo muestra 'null' al final
+         *
+         * @returns {void}
+         *
+         * Complejidad: O(n) donde n es el número de nodos en la lista
+         */
+        function renderizarLista() {
+            const container = document.getElementById('lista-container');
+            container.innerHTML = '';
+
+            if (lista === null) {
+                container.innerHTML = '<div class="empty-message">La lista está vacía. ¡Inserta algunos elementos!</div>';
+            } else {
+                const nodesContainer = document.createElement('div');
+                nodesContainer.className = 'list-nodes';
+
+                let actual = lista;
+                let esPrimerNodo = true;
+
+                while (actual !== null) {
+                    const nodeWrapper = document.createElement('div');
+                    nodeWrapper.className = 'list-node';
+
+                    const nodeBox = document.createElement('div');
+                    nodeBox.className = 'node-box';
+                    if (esPrimerNodo) {
+                        nodeBox.classList.add('head');
+                    }
+                    nodeBox.textContent = actual.valor;
+
+                    nodeWrapper.appendChild(nodeBox);
+
+                    if (actual.siguiente !== null) {
+                        const arrow = document.createElement('span');
+                        arrow.className = 'arrow';
+                        arrow.textContent = '→';
+                        nodeWrapper.appendChild(arrow);
+                    } else {
+                        const nullPtr = document.createElement('span');
+                        nullPtr.className = 'null-pointer';
+                        nullPtr.textContent = 'null';
+                        nodeWrapper.appendChild(nullPtr);
+                    }
+
+                    nodesContainer.appendChild(nodeWrapper);
+                    actual = actual.siguiente;
+                    esPrimerNodo = false;
+                }
+
+                container.appendChild(nodesContainer);
+            }
+
+            // Actualizar estadísticas
+            let tamaño = 0;
+            let actual = lista;
+            while (actual !== null) {
+                tamaño++;
+                actual = actual.siguiente;
+            }
+
+            document.getElementById('lista-size').textContent = tamaño;
+            document.getElementById('lista-status').textContent = tamaño === 0 ? 'Vacía' : 'Con elementos';
+        }
+
+        // Permitir Enter en el input de lista
+        document.getElementById('lista-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                listaInsertar();
+            }
+        });
+
+        // ========================================================================
+        // ESTRUCTURA 4: TABLA HASH (HASH TABLE)
+        // ========================================================================
+
+        /**
+         * Función hash: Convierte una clave (string) en un índice de bucket
+         *
+         * Algoritmo: Método de multiplicación con factor 31
+         * Fórmula: h(clave) = (Σ(clave[i] × 31^i)) mod HASH_CAPACIDAD
+         *
+         * @param {string} clave - Clave a hashear
+         * @returns {number} Índice del bucket (0 a HASH_CAPACIDAD-1)
+         *
+         * Complejidad: O(k) donde k es la longitud de la clave
+         *
+         * Nota: El factor 31 es un número primo comúnmente usado en funciones hash
+         * porque proporciona una buena distribución y es rápido de calcular
+         */
+        function hashFunction(clave) {
+            let hash = 0;
+            const str = String(clave);
+            for (let i = 0; i < str.length; i++) {
+                hash = (hash * 31 + str.charCodeAt(i)) % HASH_CAPACIDAD;
+            }
+            return hash;
+        }
+
+        /**
+         * Inserta un par clave-valor en la tabla hash
+         * Complejidad temporal: O(1) promedio, O(n) peor caso
+         *
+         * @returns {void}
+         *
+         * Flujo:
+         * 1. Valida que ambos campos (clave y valor) estén completos
+         * 2. Calcula el índice usando la función hash
+         * 3. Verifica si la clave ya existe (para actualizar o prevenir duplicados)
+         * 4. Si existe, actualiza el valor y muestra alerta
+         * 5. Si no existe, agrega el nuevo par clave-valor al bucket
+         * 6. Resalta visualmente el elemento insertado
+         * 7. Actualiza la visualización
+         *
+         * Resolución de colisiones: Encadenamiento
+         * Si dos claves tienen el mismo hash, se agregan a la misma lista del bucket
+         */
+        function hashInsertar() {
+            const claveInput = document.getElementById('hash-clave');
+            const valorInput = document.getElementById('hash-valor');
+            const clave = claveInput.value.trim();
+            const valor = valorInput.value.trim();
+
+            if (clave === '' || valor === '') {
+                alert('Por favor completa ambos campos');
+                return;
+            }
+
+            const indice = hashFunction(clave);
+            const bucket = tablaHash[indice];
+
+            // Verificar si la clave ya existe
+            for (let i = 0; i < bucket.length; i++) {
+                if (bucket[i].clave === clave) {
+                    alert(`La clave "${clave}" ya existe. Se actualizará el valor.`);
+                    bucket[i].valor = valor;
+                    claveInput.value = '';
+                    valorInput.value = '';
+                    renderizarHash();
+                    return;
+                }
+            }
+
+            // Insertar nuevo elemento
+            bucket.push({ clave: clave, valor: valor });
+            hashHighlighted = { indice: indice, clave: clave };
+
+            claveInput.value = '';
+            valorInput.value = '';
+            renderizarHash();
+
+            // Remover highlight después de 1 segundo
+            setTimeout(() => {
+                hashHighlighted = null;
+                renderizarHash();
+            }, 1000);
+        }
+
+        /**
+         * Busca un elemento en la tabla hash por su clave
+         * Complejidad temporal: O(1) promedio, O(n) peor caso
+         *
+         * @returns {void}
+         *
+         * Flujo:
+         * 1. Valida que la clave no esté vacía
+         * 2. Calcula el índice usando la función hash
+         * 3. Busca en el bucket correspondiente
+         * 4. Si encuentra, muestra información y resalta visualmente
+         * 5. Si no encuentra, muestra mensaje de error
+         *
+         * La búsqueda es eficiente porque:
+         * - Acceso directo al bucket en O(1)
+         * - Búsqueda en el bucket (peor caso: todos los elementos tienen el mismo hash)
+         */
+        function hashBuscar() {
+            const claveInput = document.getElementById('hash-clave');
+            const clave = claveInput.value.trim();
+
+            if (clave === '') {
+                alert('Por favor ingresa una clave');
+                return;
+            }
+
+            const indice = hashFunction(clave);
+            const bucket = tablaHash[indice];
+
+            for (let item of bucket) {
+                if (item.clave === clave) {
+                    alert(`Elemento encontrado:\nClave: ${item.clave}\nValor: ${item.valor}\nBucket: ${indice}`);
+                    hashHighlighted = { indice: indice, clave: clave };
+                    renderizarHash();
+
+                    // Remover highlight después de 2 segundos
+                    setTimeout(() => {
+                        hashHighlighted = null;
+                        renderizarHash();
+                    }, 2000);
+                    return;
+                }
+            }
+
+            alert(`Clave "${clave}" no encontrada`);
+        }
+
+        /**
+         * Elimina un elemento de la tabla hash por su clave
+         * Complejidad temporal: O(1) promedio, O(n) peor caso
+         *
+         * @returns {void}
+         *
+         * Flujo:
+         * 1. Valida que la clave no esté vacía
+         * 2. Calcula el índice usando la función hash
+         * 3. Busca el elemento en el bucket
+         * 4. Si encuentra, lo elimina del bucket
+         * 5. Si no encuentra, muestra mensaje de error
+         */
+        function hashEliminar() {
+            const claveInput = document.getElementById('hash-clave');
+            const clave = claveInput.value.trim();
+
+            if (clave === '') {
+                alert('Por favor ingresa una clave');
+                return;
+            }
+
+            const indice = hashFunction(clave);
+            const bucket = tablaHash[indice];
+
+            for (let i = 0; i < bucket.length; i++) {
+                if (bucket[i].clave === clave) {
+                    bucket.splice(i, 1);
+                    alert(`Clave "${clave}" eliminada exitosamente`);
+                    claveInput.value = '';
+                    renderizarHash();
+                    return;
+                }
+            }
+
+            alert(`Clave "${clave}" no encontrada`);
+        }
+
+        /**
+         * Vacía completamente la tabla hash
+         * Todos los buckets se resetean a arrays vacíos
+         *
+         * @returns {void}
+         *
+         * Complejidad: O(m) donde m es el número de buckets (constante)
+         */
+        function hashClear() {
+            if (confirm('¿Estás seguro de que quieres limpiar toda la tabla hash?')) {
+                for (let i = 0; i < HASH_CAPACIDAD; i++) {
+                    tablaHash[i] = [];
+                }
+                hashHighlighted = null;
+                renderizarHash();
+            }
+        }
+
+        /**
+         * Renderiza visualmente la tabla hash en el DOM
+         * Muestra todos los buckets con sus elementos enlazados
+         * Calcula y muestra estadísticas (tamaño, factor de carga)
+         *
+         * @returns {void}
+         *
+         * Complejidad: O(n) donde n es el número total de elementos
+         *
+         * Visualización:
+         * - Cada bucket se muestra como una fila
+         * - Los elementos en un bucket se muestran conectados con flechas
+         * - El elemento destacado (buscado/insertado) se resalta
+         * - Buckets vacíos muestran "(vacío)"
+         */
+        function renderizarHash() {
+            const container = document.getElementById('hash-container');
+            container.innerHTML = '';
+
+            let totalElementos = 0;
+
+            for (let i = 0; i < HASH_CAPACIDAD; i++) {
+                const bucket = tablaHash[i];
+                totalElementos += bucket.length;
+
+                const bucketDiv = document.createElement('div');
+                bucketDiv.className = 'hash-bucket';
+
+                const indexDiv = document.createElement('div');
+                indexDiv.className = 'bucket-index';
+                indexDiv.textContent = `Bucket ${i}`;
+                bucketDiv.appendChild(indexDiv);
+
+                const itemsDiv = document.createElement('div');
+                itemsDiv.className = 'bucket-items';
+
+                if (bucket.length === 0) {
+                    const emptySpan = document.createElement('span');
+                    emptySpan.className = 'empty-bucket';
+                    emptySpan.textContent = '(vacío)';
+                    itemsDiv.appendChild(emptySpan);
+                } else {
+                    bucket.forEach((item, idx) => {
+                        const itemDiv = document.createElement('div');
+                        itemDiv.className = 'hash-item';
+
+                        // Destacar si es el elemento buscado
+                        if (hashHighlighted &&
+                            hashHighlighted.indice === i &&
+                            hashHighlighted.clave === item.clave) {
+                            itemDiv.classList.add('highlight');
+                        }
+
+                        const claveDiv = document.createElement('div');
+                        claveDiv.className = 'clave';
+                        claveDiv.textContent = item.clave;
+
+                        const valorDiv = document.createElement('div');
+                        valorDiv.className = 'valor';
+                        valorDiv.textContent = item.valor;
+
+                        itemDiv.appendChild(claveDiv);
+                        itemDiv.appendChild(valorDiv);
+                        itemsDiv.appendChild(itemDiv);
+
+                        // Agregar flecha si no es el último
+                        if (idx < bucket.length - 1) {
+                            const arrow = document.createElement('span');
+                            arrow.className = 'arrow-bucket';
+                            arrow.textContent = '→';
+                            itemsDiv.appendChild(arrow);
+                        }
+                    });
+                }
+
+                bucketDiv.appendChild(itemsDiv);
+                container.appendChild(bucketDiv);
+            }
+
+            // Actualizar estadísticas
+            document.getElementById('hash-size').textContent = totalElementos;
+            document.getElementById('hash-status').textContent = totalElementos === 0 ? 'Vacía' : 'Con elementos';
+            document.getElementById('hash-buckets').textContent = HASH_CAPACIDAD;
+
+            // Calcular factor de carga
+            const factorCarga = (totalElementos / HASH_CAPACIDAD).toFixed(2);
+            document.getElementById('hash-load').textContent = factorCarga;
+
+            if (totalElementos === 0) {
+                container.innerHTML = '<div class="empty-message">La tabla hash está vacía. ¡Inserta algunos elementos!</div>';
+            }
+        }
+
+        // Permitir Enter en los inputs de hash
+        document.getElementById('hash-clave').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const valorInput = document.getElementById('hash-valor');
+                if (valorInput.value.trim() !== '') {
+                    hashInsertar();
+                } else {
+                    hashBuscar();
+                }
+            }
+        });
+
+        document.getElementById('hash-valor').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                hashInsertar();
+            }
+        });
+
+        // ========================================================================
+        // INICIALIZACIÓN DEL SISTEMA
+        // ========================================================================
+
+        /**
+         * Event listeners para permitir Enter en los inputs
+         * Mejora la experiencia de usuario permitiendo usar Enter en lugar de hacer clic
+         */
+        // Event listener para input de pila (ya definido arriba)
+        // Event listener para input de cola (ya definido arriba)
+        // Event listener para input de lista (ya definido arriba)
+        // Event listeners para inputs de hash (ya definidos arriba)
+
+        /**
+         * Inicialización: Renderiza todas las estructuras al cargar la página
+         * Todas las estructuras comienzan vacías con mensajes informativos
+         */
+        renderizarPila();
+        renderizarCola();
+        renderizarLista();
+        renderizarHash();
+
+        /**
+         * ========================================================================
+         * RESUMEN DE COMPLEJIDADES TEMPORALES
+         * ========================================================================
+         *
+         * PILA (Stack):
+         *   - Push: O(1)
+         *   - Pop: O(1)
+         *   - Top: O(1)
+         *
+         * COLA (Queue):
+         *   - Enqueue: O(1)
+         *   - Dequeue: O(1) - Nota: shift() en JS es O(n), pero conceptualmente es O(1)
+         *   - Front: O(1)
+         *
+         * LISTA ENLAZADA (Linked List):
+         *   - Insertar al inicio: O(1)
+         *   - Insertar al final: O(n)
+         *   - Eliminar del inicio: O(1)
+         *   - Buscar: O(n)
+         *
+         * TABLA HASH (Hash Table):
+         *   - Insertar: O(1) promedio, O(n) peor caso
+         *   - Buscar: O(1) promedio, O(n) peor caso
+         *   - Eliminar: O(1) promedio, O(n) peor caso
+         *
+         * ========================================================================
+         */
+    </script>
+</body>
+</html>

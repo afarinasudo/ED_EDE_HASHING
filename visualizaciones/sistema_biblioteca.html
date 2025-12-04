@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestión de Biblioteca</title>
+    <style>
+        /**
+         * ========================================================================
+         * ESTILOS GENERALES
+         * ========================================================================
+         * Sistema de diseño moderno para la interfaz de biblioteca
+         */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 3px solid #2a5298;
+        }
+
+        h1 {
+            color: #1e3c72;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        /**
+         * ========================================================================
+         * LAYOUT DE SECCIONES
+         * ========================================================================
+         */
+        .sections-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 1200px) {
+            .sections-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .section {
+            background: #f9f9f9;
+            border-radius: 10px;
+            padding: 20px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .section h2 {
+            color: #1e3c72;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #2a5298;
+        }
+
+        /**
+         * ========================================================================
+         * CONTROLES Y FORMULARIOS
+         * ========================================================================
+         */
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        input, button, select {
+            padding: 10px 15px;
+            font-size: 14px;
+            border: 2px solid #2a5298;
+            border-radius: 5px;
+        }
+
+        input, select {
+            flex: 1;
+            min-width: 150px;
+        }
+
+        button {
+            background: #2a5298;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: none;
+            font-weight: 500;
+        }
+
+        button:hover:not(:disabled) {
+            background: #1e3c72;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        button.success {
+            background: #4caf50;
+        }
+
+        button.success:hover:not(:disabled) {
+            background: #45a049;
+        }
+
+        button.danger {
+            background: #f5576c;
+        }
+
+        button.danger:hover:not(:disabled) {
+            background: #e4465a;
+        }
+
+        button.info {
+            background: #2196F3;
+        }
+
+        button.info:hover:not(:disabled) {
+            background: #0b7dda;
+        }
+
+        /**
+         * ========================================================================
+         * VISUALIZACIÓN DE TABLA HASH (Catálogo de Libros)
+         * ========================================================================
+         */
+        .hash-table {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+        }
+
+        .hash-bucket {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: #e3f2fd;
+            border-radius: 5px;
+            border-left: 4px solid #2196F3;
+        }
+
+        .bucket-index {
+            font-weight: bold;
+            color: #1976D2;
+            min-width: 60px;
+        }
+
+        .bucket-items {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            flex: 1;
+        }
+
+        .hash-item {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 5px;
+            font-size: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 150px;
+            animation: slideIn 0.3s;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .hash-item-title {
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .hash-item-info {
+            font-size: 11px;
+            opacity: 0.9;
+        }
+
+        /**
+         * ========================================================================
+         * VISUALIZACIÓN DE COLA (Préstamos)
+         * ========================================================================
+         */
+        .queue-container {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            gap: 10px;
+            padding: 15px;
+            background: white;
+            border-radius: 5px;
+            min-height: 150px;
+            flex-wrap: wrap;
+            justify-content: flex-start;
+        }
+
+        .queue-item {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            animation: slideIn 0.3s;
+            min-width: 120px;
+            text-align: center;
+        }
+
+        .queue-item.front {
+            background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+            transform: scale(1.1);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        /**
+         * ========================================================================
+         * VISUALIZACIÓN DE PILA (Historial de Búsquedas)
+         * ========================================================================
+         */
+        .stack-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            min-height: 200px;
+            padding: 15px;
+            background: white;
+            border-radius: 5px;
+        }
+
+        .stack-item {
+            width: 90%;
+            max-width: 300px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 10px 15px;
+            margin: 5px 0;
+            border-radius: 5px;
+            font-size: 13px;
+            animation: slideUp 0.3s;
+        }
+
+        .stack-item.top {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            transform: scale(1.05);
+            font-weight: bold;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /**
+         * ========================================================================
+         * VISUALIZACIÓN DE LISTA ENLAZADA (Lista de Espera)
+         * ========================================================================
+         */
+        .list-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 15px;
+            background: white;
+            border-radius: 5px;
+            min-height: 200px;
+        }
+
+        .list-nodes {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .list-node {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .node-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: 500;
+            animation: nodeAppear 0.3s;
+            min-width: 100px;
+            text-align: center;
+        }
+
+        .node-box.head {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            transform: scale(1.1);
+        }
+
+        .arrow {
+            font-size: 20px;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .null-pointer {
+            color: #999;
+            font-size: 14px;
+            font-style: italic;
+        }
+
+        @keyframes nodeAppear {
+            from {
+                opacity: 0;
+                transform: scale(0.5);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        /**
+         * ========================================================================
+         * ESTADÍSTICAS Y PANEL DE INFORMACIÓN
+         * ========================================================================
+         */
+        .stats {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1976D2;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .empty-message {
+            text-align: center;
+            color: #999;
+            padding: 40px 20px;
+            font-style: italic;
+        }
+
+        /**
+         * ========================================================================
+         * PANEL DE DOCUMENTACIÓN
+         * ========================================================================
+         */
+        .info-panel {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .info-panel h3 {
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .info-panel h4 {
+            margin-top: 15px;
+            margin-bottom: 8px;
+            font-size: 1.1em;
+        }
+
+        .info-panel p, .info-panel ul {
+            margin-bottom: 10px;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        .info-panel ul {
+            margin-left: 20px;
+        }
+
+        .info-panel li {
+            margin-bottom: 5px;
+        }
+
+        .code-example {
+            background: rgba(0,0,0,0.2);
+            padding: 10px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            margin: 10px 0;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📚 Sistema de Gestión de Biblioteca</h1>
+            <p class="subtitle">Simulación de un sistema real utilizando múltiples estructuras de datos</p>
+        </header>
+
+        <!-- Estadísticas Generales -->
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-value" id="total-libros">0</div>
+                <div class="stat-label">Libros en Catálogo</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="prestamos-activos">0</div>
+                <div class="stat-label">Préstamos Activos</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="busquedas-recientes">0</div>
+                <div class="stat-label">Búsquedas Recientes</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="en-espera">0</div>
+                <div class="stat-label">En Lista de Espera</div>
+            </div>
+        </div>
+
+        <!-- Grid de Secciones -->
+        <div class="sections-grid">
+            <!-- SECCIÓN 1: TABLA HASH - Catálogo de Libros -->
+            <div class="section">
+                <h2>📖 Catálogo de Libros (Tabla Hash)</h2>
+                <div class="controls">
+                    <input type="text" id="libro-isbn" placeholder="ISBN (ej: 12345)">
+                    <input type="text" id="libro-titulo" placeholder="Título">
+                    <input type="text" id="libro-autor" placeholder="Autor">
+                    <button onclick="agregarLibro()" class="success">Agregar Libro</button>
+                    <button onclick="buscarLibro()" class="info">Buscar por ISBN</button>
+                    <button onclick="eliminarLibro()" class="danger">Eliminar</button>
+                </div>
+                <div class="hash-table" id="hash-container"></div>
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-value" id="hash-size">0</div>
+                        <div class="stat-label">Libros Registrados</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="hash-buckets">7</div>
+                        <div class="stat-label">Buckets (Tabla Hash)</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 2: COLA - Sistema de Préstamos -->
+            <div class="section">
+                <h2>🔄 Cola de Préstamos (Queue - FIFO)</h2>
+                <div class="controls">
+                    <input type="text" id="prestamo-isbn" placeholder="ISBN del libro">
+                    <input type="text" id="prestamo-usuario" placeholder="Usuario">
+                    <button onclick="solicitarPrestamo()" class="success">Solicitar Préstamo</button>
+                    <button onclick="procesarPrestamo()" class="info">Procesar Préstamo</button>
+                    <button onclick="limpiarCola()" class="danger">Limpiar Cola</button>
+                </div>
+                <div class="queue-container" id="cola-container">
+                    <div class="empty-message">No hay préstamos pendientes</div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 3: PILA - Historial de Búsquedas -->
+            <div class="section">
+                <h2>🔍 Historial de Búsquedas (Stack - LIFO)</h2>
+                <div class="controls">
+                    <button onclick="mostrarHistorial()" class="info">Ver Historial</button>
+                    <button onclick="limpiarHistorial()" class="danger">Limpiar Historial</button>
+                </div>
+                <div class="stack-container" id="pila-container">
+                    <div class="empty-message">No hay búsquedas recientes</div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 4: LISTA ENLAZADA - Lista de Espera -->
+            <div class="section">
+                <h2>⏳ Lista de Espera (Lista Enlazada)</h2>
+                <div class="controls">
+                    <input type="text" id="espera-isbn" placeholder="ISBN del libro">
+                    <input type="text" id="espera-usuario" placeholder="Usuario">
+                    <button onclick="agregarEspera()" class="success">Agregar a Espera</button>
+                    <button onclick="atenderEspera()" class="info">Atender Siguiente</button>
+                    <button onclick="limpiarEspera()" class="danger">Limpiar Lista</button>
+                </div>
+                <div class="list-container" id="lista-container">
+                    <div class="empty-message">No hay usuarios en espera</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel de Documentación -->
+        <div class="info-panel">
+            <h3>📖 Documentación del Sistema</h3>
+
+            <h4>Arquitectura del Sistema</h4>
+            <p>Este sistema simula una biblioteca real utilizando 4 estructuras de datos fundamentales:</p>
+
+            <h4>1. Tabla Hash (Catálogo de Libros)</h4>
+            <p><strong>Estructura:</strong> Tabla hash con encadenamiento para resolver colisiones</p>
+            <p><strong>Uso:</strong> Búsqueda rápida O(1) promedio de libros por ISBN</p>
+            <p><strong>Ventajas:</strong> Acceso instantáneo al catálogo, independiente del tamaño</p>
+            <div class="code-example">
+                // Función hash: h(ISBN) = ISBN % capacidad<br>
+                // Colisiones resueltas con listas enlazadas en cada bucket
+            </div>
+
+            <h4>2. Cola (Sistema de Préstamos)</h4>
+            <p><strong>Estructura:</strong> Cola FIFO (First In, First Out)</p>
+            <p><strong>Uso:</strong> Gestionar préstamos en orden de llegada</p>
+            <p><strong>Ventajas:</strong> Garantiza que el primer solicitante sea atendido primero</p>
+            <div class="code-example">
+                // Enqueue: Agregar solicitud al final<br>
+                // Dequeue: Procesar solicitud del frente
+            </div>
+
+            <h4>3. Pila (Historial de Búsquedas)</h4>
+            <p><strong>Estructura:</strong> Pila LIFO (Last In, First Out)</p>
+            <p><strong>Uso:</strong> Mantener búsquedas recientes para retroceso rápido</p>
+            <p><strong>Ventajas:</strong> Acceso inmediato a la búsqueda más reciente</p>
+            <div class="code-example">
+                // Push: Agregar búsqueda a la pila<br>
+                // Pop: Obtener búsqueda más reciente
+            </div>
+
+            <h4>4. Lista Enlazada (Lista de Espera)</h4>
+            <p><strong>Estructura:</strong> Lista enlazada simple</p>
+            <p><strong>Uso:</strong> Lista de usuarios esperando un libro prestado</p>
+            <p><strong>Ventajas:</strong> Tamaño dinámico, fácil inserción/eliminación</p>
+            <div class="code-example">
+                // Cada nodo contiene: {ISBN, Usuario, siguiente}<br>
+                // Inserción al final: O(n) o O(1) con puntero a cola<br>
+                // Eliminación del frente: O(1)
+            </div>
+
+            <h4>Complejidad Temporal</h4>
+            <ul>
+                <li><strong>Tabla Hash:</strong> Búsqueda O(1) promedio, O(n) peor caso</li>
+                <li><strong>Cola:</strong> Enqueue/Dequeue O(1)</li>
+                <li><strong>Pila:</strong> Push/Pop O(1)</li>
+                <li><strong>Lista Enlazada:</strong> Inserción O(n), Eliminación O(1) si tenemos el nodo</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ========================================================================
+         * SISTEMA DE GESTIÓN DE BIBLIOTECA
+         * ========================================================================
+         *
+         * Este sistema simula una biblioteca real utilizando múltiples estructuras
+         * de datos para diferentes propósitos:
+         *
+         * 1. TABLA HASH: Catálogo de libros (búsqueda rápida por ISBN)
+         * 2. COLA: Sistema de préstamos (FIFO - orden de llegada)
+         * 3. PILA: Historial de búsquedas (LIFO - más reciente primero)
+         * 4. LISTA ENLAZADA: Lista de espera (estructura dinámica)
+         *
+         * ========================================================================
+         */
+
+        // ========================================================================
+        // CLASE: LIBRO
+        // ========================================================================
+        /**
+         * Representa un libro en el sistema
+         * @class Libro
+         * @property {string} isbn - Identificador único del libro
+         * @property {string} titulo - Título del libro
+         * @property {string} autor - Autor del libro
+         * @property {boolean} disponible - Si el libro está disponible para préstamo
+         */
+        class Libro {
+            constructor(isbn, titulo, autor) {
+                this.isbn = isbn;
+                this.titulo = titulo;
+                this.autor = autor;
+                this.disponible = true;
+            }
+        }
+
+        // ========================================================================
+        // ESTRUCTURA 1: TABLA HASH - Catálogo de Libros
+        // ========================================================================
+        /**
+         * Implementación de tabla hash con encadenamiento para el catálogo
+         * Complejidad: O(1) promedio para insertar, buscar y eliminar
+         */
+        const TABLA_HASH_CAPACIDAD = 7; // Tamaño de la tabla hash (número primo)
+
+        // Tabla hash: Array de listas enlazadas (buckets)
+        let tablaHash = [];
+        for (let i = 0; i < TABLA_HASH_CAPACIDAD; i++) {
+            tablaHash[i] = [];
+        }
+
+        /**
+         * Función hash: Convierte ISBN en índice de la tabla
+         * @param {string} isbn - ISBN del libro
+         * @returns {number} Índice en la tabla hash
+         */
+        function hashFunction(isbn) {
+            // Convertir ISBN a número para hashing
+            let hash = 0;
+            for (let i = 0; i < isbn.length; i++) {
+                hash = (hash * 31 + isbn.charCodeAt(i)) % TABLA_HASH_CAPACIDAD;
+            }
+            return hash;
+        }
+
+        /**
+         * Agrega un libro al catálogo (tabla hash)
+         * Complejidad: O(1) promedio
+         */
+        function agregarLibro() {
+            const isbn = document.getElementById('libro-isbn').value.trim();
+            const titulo = document.getElementById('libro-titulo').value.trim();
+            const autor = document.getElementById('libro-autor').value.trim();
+
+            if (!isbn || !titulo || !autor) {
+                alert('Por favor completa todos los campos');
+                return;
+            }
+
+            // Verificar si el libro ya existe
+            const indice = hashFunction(isbn);
+            const bucket = tablaHash[indice];
+
+            for (let libro of bucket) {
+                if (libro.isbn === isbn) {
+                    alert('El libro con este ISBN ya existe');
+                    return;
+                }
+            }
+
+            // Agregar libro al bucket correspondiente (encadenamiento)
+            const nuevoLibro = new Libro(isbn, titulo, autor);
+            bucket.push(nuevoLibro);
+
+            // Limpiar formulario
+            document.getElementById('libro-isbn').value = '';
+            document.getElementById('libro-titulo').value = '';
+            document.getElementById('libro-autor').value = '';
+
+            // Agregar búsqueda al historial
+            agregarBusqueda(`Libro agregado: ${titulo}`);
+
+            renderizarTablaHash();
+            actualizarEstadisticas();
+        }
+
+        /**
+         * Busca un libro en el catálogo
+         * Complejidad: O(1) promedio
+         */
+        function buscarLibro() {
+            const isbn = document.getElementById('libro-isbn').value.trim();
+
+            if (!isbn) {
+                alert('Por favor ingresa un ISBN');
+                return;
+            }
+
+            const indice = hashFunction(isbn);
+            const bucket = tablaHash[indice];
+
+            for (let libro of bucket) {
+                if (libro.isbn === isbn) {
+                    alert(`Libro encontrado:\nTítulo: ${libro.titulo}\nAutor: ${libro.autor}\nDisponible: ${libro.disponible ? 'Sí' : 'No'}`);
+                    agregarBusqueda(`Búsqueda: ${libro.titulo} (ISBN: ${isbn})`);
+                    renderizarTablaHash();
+                    return;
+                }
+            }
+
+            alert('Libro no encontrado');
+            agregarBusqueda(`Búsqueda fallida: ISBN ${isbn}`);
+        }
+
+        /**
+         * Elimina un libro del catálogo
+         * Complejidad: O(1) promedio
+         */
+        function eliminarLibro() {
+            const isbn = document.getElementById('libro-isbn').value.trim();
+
+            if (!isbn) {
+                alert('Por favor ingresa un ISBN');
+                return;
+            }
+
+            const indice = hashFunction(isbn);
+            const bucket = tablaHash[indice];
+
+            for (let i = 0; i < bucket.length; i++) {
+                if (bucket[i].isbn === isbn) {
+                    const libroEliminado = bucket.splice(i, 1)[0];
+                    alert(`Libro eliminado: ${libroEliminado.titulo}`);
+                    agregarBusqueda(`Libro eliminado: ${libroEliminado.titulo}`);
+                    renderizarTablaHash();
+                    actualizarEstadisticas();
+                    return;
+                }
+            }
+
+            alert('Libro no encontrado');
+        }
+
+        /**
+         * Renderiza la tabla hash visualmente
+         */
+        function renderizarTablaHash() {
+            const container = document.getElementById('hash-container');
+            container.innerHTML = '';
+
+            let totalLibros = 0;
+
+            for (let i = 0; i < TABLA_HASH_CAPACIDAD; i++) {
+                const bucket = tablaHash[i];
+                totalLibros += bucket.length;
+
+                const bucketDiv = document.createElement('div');
+                bucketDiv.className = 'hash-bucket';
+
+                const indexSpan = document.createElement('span');
+                indexSpan.className = 'bucket-index';
+                indexSpan.textContent = `Bucket ${i}`;
+                bucketDiv.appendChild(indexSpan);
+
+                const itemsDiv = document.createElement('div');
+                itemsDiv.className = 'bucket-items';
+
+                if (bucket.length === 0) {
+                    const emptyItem = document.createElement('span');
+                    emptyItem.style.color = '#999';
+                    emptyItem.textContent = '(vacío)';
+                    itemsDiv.appendChild(emptyItem);
+                } else {
+                    bucket.forEach(libro => {
+                        const itemDiv = document.createElement('div');
+                        itemDiv.className = 'hash-item';
+                        itemDiv.innerHTML = `
+                            <div class="hash-item-title">${libro.titulo}</div>
+                            <div class="hash-item-info">ISBN: ${libro.isbn}</div>
+                            <div class="hash-item-info">Autor: ${libro.autor}</div>
+                        `;
+                        itemsDiv.appendChild(itemDiv);
+                    });
+                }
+
+                bucketDiv.appendChild(itemsDiv);
+                container.appendChild(bucketDiv);
+            }
+
+            document.getElementById('hash-size').textContent = totalLibros;
+        }
+
+        // ========================================================================
+        // ESTRUCTURA 2: COLA - Sistema de Préstamos (FIFO)
+        // ========================================================================
+        /**
+         * Cola para gestionar préstamos en orden de llegada
+         * Complejidad: O(1) para enqueue y dequeue
+         */
+        let colaPrestamos = [];
+
+        /**
+         * Solicita un préstamo (agrega a la cola)
+         * Complejidad: O(1)
+         */
+        function solicitarPrestamo() {
+            const isbn = document.getElementById('prestamo-isbn').value.trim();
+            const usuario = document.getElementById('prestamo-usuario').value.trim();
+
+            if (!isbn || !usuario) {
+                alert('Por favor completa todos los campos');
+                return;
+            }
+
+            // Buscar libro
+            const indice = hashFunction(isbn);
+            const bucket = tablaHash[indice];
+            let libro = null;
+
+            for (let l of bucket) {
+                if (l.isbn === isbn) {
+                    libro = l;
+                    break;
+                }
+            }
+
+            if (!libro) {
+                alert('Libro no encontrado en el catálogo');
+                return;
+            }
+
+            // Agregar a la cola de préstamos (enqueue)
+            colaPrestamos.push({
+                isbn: isbn,
+                titulo: libro.titulo,
+                usuario: usuario,
+                fecha: new Date().toLocaleTimeString()
+            });
+
+            document.getElementById('prestamo-isbn').value = '';
+            document.getElementById('prestamo-usuario').value = '';
+
+            agregarBusqueda(`Préstamo solicitado: ${libro.titulo} por ${usuario}`);
+            renderizarCola();
+            actualizarEstadisticas();
+        }
+
+        /**
+         * Procesa el primer préstamo de la cola (FIFO)
+         * Complejidad: O(1)
+         */
+        function procesarPrestamo() {
+            if (colaPrestamos.length === 0) {
+                alert('No hay préstamos pendientes');
+                return;
+            }
+
+            // Dequeue: Obtener y eliminar el primer elemento
+            const prestamo = colaPrestamos.shift();
+
+            // Buscar libro y marcarlo como prestado
+            const indice = hashFunction(prestamo.isbn);
+            const bucket = tablaHash[indice];
+
+            for (let libro of bucket) {
+                if (libro.isbn === prestamo.isbn) {
+                    libro.disponible = false;
+                    break;
+                }
+            }
+
+            alert(`Préstamo procesado:\nLibro: ${prestamo.titulo}\nUsuario: ${prestamo.usuario}`);
+            agregarBusqueda(`Préstamo procesado: ${prestamo.titulo}`);
+
+            renderizarCola();
+            renderizarTablaHash();
+            actualizarEstadisticas();
+        }
+
+        /**
+         * Limpia la cola de préstamos
+         */
+        function limpiarCola() {
+            colaPrestamos = [];
+            renderizarCola();
+            actualizarEstadisticas();
+        }
+
+        /**
+         * Renderiza la cola visualmente
+         */
+        function renderizarCola() {
+            const container = document.getElementById('cola-container');
+            container.innerHTML = '';
+
+            if (colaPrestamos.length === 0) {
+                container.innerHTML = '<div class="empty-message">No hay préstamos pendientes</div>';
+            } else {
+                colaPrestamos.forEach((prestamo, index) => {
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'queue-item';
+                    if (index === 0) {
+                        itemDiv.classList.add('front');
+                    }
+                    itemDiv.innerHTML = `
+                        <div style="font-weight: bold;">${prestamo.titulo}</div>
+                        <div style="font-size: 11px;">${prestamo.usuario}</div>
+                        <div style="font-size: 10px; opacity: 0.8;">${prestamo.fecha}</div>
+                    `;
+                    container.appendChild(itemDiv);
+                });
+            }
+        }
+
+        // ========================================================================
+        // ESTRUCTURA 3: PILA - Historial de Búsquedas (LIFO)
+        // ========================================================================
+        /**
+         * Pila para mantener historial de búsquedas (última primero)
+         * Complejidad: O(1) para push y pop
+         */
+        let pilaHistorial = [];
+        const MAX_HISTORIAL = 10; // Máximo de búsquedas en historial
+
+        /**
+         * Agrega una búsqueda al historial
+         * Complejidad: O(1)
+         */
+        function agregarBusqueda(busqueda) {
+            pilaHistorial.push(busqueda);
+
+            // Limitar tamaño del historial
+            if (pilaHistorial.length > MAX_HISTORIAL) {
+                pilaHistorial.shift(); // Eliminar la más antigua
+            }
+
+            renderizarPila();
+            actualizarEstadisticas();
+        }
+
+        /**
+         * Muestra el historial completo
+         */
+        function mostrarHistorial() {
+            if (pilaHistorial.length === 0) {
+                alert('No hay búsquedas recientes');
+            } else {
+                alert('Historial de búsquedas:\n\n' + pilaHistorial.slice().reverse().join('\n'));
+            }
+        }
+
+        /**
+         * Limpia el historial
+         */
+        function limpiarHistorial() {
+            pilaHistorial = [];
+            renderizarPila();
+            actualizarEstadisticas();
+        }
+
+        /**
+         * Renderiza la pila visualmente
+         */
+        function renderizarPila() {
+            const container = document.getElementById('pila-container');
+            container.innerHTML = '';
+
+            if (pilaHistorial.length === 0) {
+                container.innerHTML = '<div class="empty-message">No hay búsquedas recientes</div>';
+            } else {
+                // Mostrar en orden inverso (más reciente arriba)
+                for (let i = pilaHistorial.length - 1; i >= 0; i--) {
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'stack-item';
+                    if (i === pilaHistorial.length - 1) {
+                        itemDiv.classList.add('top');
+                    }
+                    itemDiv.textContent = pilaHistorial[i];
+                    container.appendChild(itemDiv);
+                }
+            }
+        }
+
+        // ========================================================================
+        // ESTRUCTURA 4: LISTA ENLAZADA - Lista de Espera
+        // ========================================================================
+        /**
+         * Nodo para la lista enlazada de espera
+         * @class NodoEspera
+         */
+        class NodoEspera {
+            constructor(isbn, usuario) {
+                this.isbn = isbn;
+                this.usuario = usuario;
+                this.siguiente = null;
+            }
+        }
+
+        /**
+         * Lista enlazada para usuarios en espera
+         * Complejidad: O(1) para insertar al inicio, O(n) para insertar al final
+         */
+        let cabezaEspera = null;
+
+        /**
+         * Agrega un usuario a la lista de espera
+         * Complejidad: O(n) - inserta al final
+         */
+        function agregarEspera() {
+            const isbn = document.getElementById('espera-isbn').value.trim();
+            const usuario = document.getElementById('espera-usuario').value.trim();
+
+            if (!isbn || !usuario) {
+                alert('Por favor completa todos los campos');
+                return;
+            }
+
+            const nuevoNodo = new NodoEspera(isbn, usuario);
+
+            if (cabezaEspera === null) {
+                // Lista vacía: el nuevo nodo es la cabeza
+                cabezaEspera = nuevoNodo;
+            } else {
+                // Insertar al final: recorrer hasta el último nodo
+                let actual = cabezaEspera;
+                while (actual.siguiente !== null) {
+                    actual = actual.siguiente;
+                }
+                actual.siguiente = nuevoNodo;
+            }
+
+            document.getElementById('espera-isbn').value = '';
+            document.getElementById('espera-usuario').value = '';
+
+            agregarBusqueda(`Usuario agregado a espera: ${usuario} (ISBN: ${isbn})`);
+            renderizarLista();
+            actualizarEstadisticas();
+        }
+
+        /**
+         * Atiende al primer usuario de la lista de espera
+         * Complejidad: O(1)
+         */
+        function atenderEspera() {
+            if (cabezaEspera === null) {
+                alert('No hay usuarios en espera');
+                return;
+            }
+
+            // Eliminar el primer nodo (cabeza)
+            const atendido = cabezaEspera;
+            cabezaEspera = cabezaEspera.siguiente;
+
+            alert(`Usuario atendido:\nISBN: ${atendido.isbn}\nUsuario: ${atendido.usuario}`);
+            agregarBusqueda(`Usuario atendido: ${atendido.usuario}`);
+
+            renderizarLista();
+            actualizarEstadisticas();
+        }
+
+        /**
+         * Limpia la lista de espera
+         */
+        function limpiarEspera() {
+            cabezaEspera = null;
+            renderizarLista();
+            actualizarEstadisticas();
+        }
+
+        /**
+         * Renderiza la lista enlazada visualmente
+         */
+        function renderizarLista() {
+            const container = document.getElementById('lista-container');
+            container.innerHTML = '';
+
+            if (cabezaEspera === null) {
+                container.innerHTML = '<div class="empty-message">No hay usuarios en espera</div>';
+            } else {
+                const nodesDiv = document.createElement('div');
+                nodesDiv.className = 'list-nodes';
+
+                let actual = cabezaEspera;
+                let esPrimerNodo = true;
+
+                while (actual !== null) {
+                    const nodeWrapper = document.createElement('div');
+                    nodeWrapper.className = 'list-node';
+
+                    const nodeBox = document.createElement('div');
+                    nodeBox.className = 'node-box';
+                    if (esPrimerNodo) {
+                        nodeBox.classList.add('head');
+                    }
+                    nodeBox.innerHTML = `
+                        <div>${actual.usuario}</div>
+                        <div style="font-size: 10px;">ISBN: ${actual.isbn}</div>
+                    `;
+
+                    nodeWrapper.appendChild(nodeBox);
+
+                    if (actual.siguiente !== null) {
+                        const arrow = document.createElement('span');
+                        arrow.className = 'arrow';
+                        arrow.textContent = '→';
+                        nodeWrapper.appendChild(arrow);
+                    } else {
+                        const nullPtr = document.createElement('span');
+                        nullPtr.className = 'null-pointer';
+                        nullPtr.textContent = 'null';
+                        nodeWrapper.appendChild(nullPtr);
+                    }
+
+                    nodesDiv.appendChild(nodeWrapper);
+                    actual = actual.siguiente;
+                    esPrimerNodo = false;
+                }
+
+                container.appendChild(nodesDiv);
+            }
+        }
+
+        // ========================================================================
+        // FUNCIONES AUXILIARES
+        // ========================================================================
+        /**
+         * Actualiza las estadísticas generales del sistema
+         */
+        function actualizarEstadisticas() {
+            // Contar total de libros
+            let totalLibros = 0;
+            for (let bucket of tablaHash) {
+                totalLibros += bucket.length;
+            }
+            document.getElementById('total-libros').textContent = totalLibros;
+
+            // Préstamos activos
+            document.getElementById('prestamos-activos').textContent = colaPrestamos.length;
+
+            // Búsquedas recientes
+            document.getElementById('busquedas-recientes').textContent = pilaHistorial.length;
+
+            // En espera
+            let enEspera = 0;
+            let actual = cabezaEspera;
+            while (actual !== null) {
+                enEspera++;
+                actual = actual.siguiente;
+            }
+            document.getElementById('en-espera').textContent = enEspera;
+        }
+
+        /**
+         * Inicialización del sistema
+         */
+        function inicializar() {
+            // Agregar algunos libros de ejemplo
+            const librosEjemplo = [
+                { isbn: '12345', titulo: 'El Quijote', autor: 'Miguel de Cervantes' },
+                { isbn: '67890', titulo: 'Cien Años de Soledad', autor: 'Gabriel García Márquez' },
+                { isbn: '11111', titulo: '1984', autor: 'George Orwell' },
+                { isbn: '22222', titulo: 'Don Juan Tenorio', autor: 'José Zorrilla' }
+            ];
+
+            librosEjemplo.forEach(libro => {
+                const indice = hashFunction(libro.isbn);
+                tablaHash[indice].push(new Libro(libro.isbn, libro.titulo, libro.autor));
+            });
+
+            renderizarTablaHash();
+            renderizarCola();
+            renderizarPila();
+            renderizarLista();
+            actualizarEstadisticas();
+        }
+
+        // Permitir Enter en los inputs
+        ['libro-isbn', 'prestamo-isbn', 'espera-isbn'].forEach(id => {
+            document.getElementById(id).addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    // Simular click en el botón correspondiente
+                    if (id === 'libro-isbn') {
+                        agregarLibro();
+                    } else if (id === 'prestamo-isbn') {
+                        solicitarPrestamo();
+                    } else if (id === 'espera-isbn') {
+                        agregarEspera();
+                    }
+                }
+            });
+        });
+
+        // Inicializar cuando la página carga
+        window.addEventListener('DOMContentLoaded', inicializar);
+    </script>
+</body>
+</html>
