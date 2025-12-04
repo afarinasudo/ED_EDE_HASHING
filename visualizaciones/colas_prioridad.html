@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualización: Colas de Prioridad (Heaps)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        input, button, select {
+            padding: 12px 20px;
+            font-size: 16px;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+        }
+
+        input {
+            width: 150px;
+        }
+
+        select {
+            width: 200px;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .heap-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 500px;
+            margin: 30px 0;
+            padding: 20px;
+        }
+
+        .tree-level {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin: 20px 0;
+        }
+
+        .heap-node {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            border-radius: 50%;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            position: relative;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .heap-node.root {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            transform: scale(1.2);
+        }
+
+        .heap-node.root::before {
+            content: 'RAÍZ';
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 12px;
+            color: #f5576c;
+            font-weight: bold;
+        }
+
+        .connection {
+            position: absolute;
+            background: #333;
+            height: 2px;
+            width: 50px;
+        }
+
+        .connection.left {
+            transform: rotate(-30deg);
+            top: 50%;
+            left: -50px;
+        }
+
+        .connection.right {
+            transform: rotate(30deg);
+            top: 50%;
+            right: -50px;
+        }
+
+        .array-view {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f0f0f0;
+            border-radius: 10px;
+        }
+
+        .array-view h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .array-items {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .array-item {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .array-item.index {
+            background: #333;
+            color: white;
+            font-size: 14px;
+        }
+
+        .info {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0f0f0;
+            border-radius: 8px;
+        }
+
+        .info p {
+            margin: 5px 0;
+            font-size: 18px;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .legend {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚡ Visualización de Colas de Prioridad (Heaps)</h1>
+
+        <div class="controls">
+            <input type="number" id="valorInput" placeholder="Valor" min="0" max="999">
+            <select id="tipoHeap">
+                <option value="max">Max-Heap</option>
+                <option value="min">Min-Heap</option>
+            </select>
+            <button onclick="insertar()">Insertar</button>
+            <button onclick="extraer()" id="extraerBtn">Extraer</button>
+            <button onclick="peek()" id="peekBtn">Peek (Ver raíz)</button>
+            <button onclick="clearHeap()">Limpiar</button>
+        </div>
+
+        <div class="heap-container" id="heapContainer">
+            <div style="text-align: center; color: #999; font-size: 20px; margin-top: 100px;">
+                Heap vacío
+            </div>
+        </div>
+
+        <div class="array-view" id="arrayView" style="display: none;">
+            <h3>Representación como Array:</h3>
+            <div class="array-items" id="arrayItems"></div>
+        </div>
+
+        <div class="info" id="info">
+            <p><strong>Tamaño:</strong> <span id="size">0</span></p>
+            <p><strong>Tipo:</strong> <span id="tipo">Max-Heap</span></p>
+            <p><strong>Última operación:</strong> <span id="lastOp">-</span></p>
+        </div>
+
+        <div class="legend">
+            <h3>📖 Conceptos</h3>
+            <p>
+                <strong>Heap (Montón):</strong> Árbol binario completo que mantiene la propiedad de heap.<br><br>
+                <strong>Max-Heap:</strong> El padre es mayor o igual que sus hijos (raíz = máximo)<br>
+                <strong>Min-Heap:</strong> El padre es menor o igual que sus hijos (raíz = mínimo)<br><br>
+                <strong>Representación:</strong> Se almacena como array donde:<br>
+                • Padre en índice i<br>
+                • Hijo izquierdo en 2i + 1<br>
+                • Hijo derecho en 2i + 2<br><br>
+                <strong>Complejidad:</strong> Insertar y Extraer son O(log n)
+            </p>
+        </div>
+    </div>
+
+    <script>
+        let heap = [];
+        let tipoHeap = 'max';
+        let lastOperation = '-';
+
+        function padre(i) {
+            return Math.floor((i - 1) / 2);
+        }
+
+        function hijoIzq(i) {
+            return 2 * i + 1;
+        }
+
+        function hijoDer(i) {
+            return 2 * i + 2;
+        }
+
+        function heapifyUp(i) {
+            if (i === 0) return;
+
+            const indicePadre = padre(i);
+            const debeIntercambiar = tipoHeap === 'max'
+                ? heap[i] > heap[indicePadre]
+                : heap[i] < heap[indicePadre];
+
+            if (debeIntercambiar) {
+                [heap[i], heap[indicePadre]] = [heap[indicePadre], heap[i]];
+                heapifyUp(indicePadre);
+            }
+        }
+
+        function heapifyDown(i) {
+            let extremo = i;
+            const hijoIzquierdo = hijoIzq(i);
+            const hijoDerecho = hijoDer(i);
+
+            if (hijoIzquierdo < heap.length) {
+                const debeIntercambiar = tipoHeap === 'max'
+                    ? heap[hijoIzquierdo] > heap[extremo]
+                    : heap[hijoIzquierdo] < heap[extremo];
+
+                if (debeIntercambiar) {
+                    extremo = hijoIzquierdo;
+                }
+            }
+
+            if (hijoDerecho < heap.length) {
+                const debeIntercambiar = tipoHeap === 'max'
+                    ? heap[hijoDerecho] > heap[extremo]
+                    : heap[hijoDerecho] < heap[extremo];
+
+                if (debeIntercambiar) {
+                    extremo = hijoDerecho;
+                }
+            }
+
+            if (extremo !== i) {
+                [heap[i], heap[extremo]] = [heap[extremo], heap[i]];
+                heapifyDown(extremo);
+            }
+        }
+
+        function insertar() {
+            const input = document.getElementById('valorInput');
+            const valor = parseInt(input.value);
+
+            if (isNaN(valor)) {
+                alert('Por favor ingrese un número válido');
+                return;
+            }
+
+            heap.push(valor);
+            heapifyUp(heap.length - 1);
+            lastOperation = `Insertar: ${valor}`;
+            input.value = '';
+            updateDisplay();
+        }
+
+        function extraer() {
+            if (heap.length === 0) {
+                alert('Heap vacío');
+                return;
+            }
+
+            const valor = heap[0];
+            heap[0] = heap[heap.length - 1];
+            heap.pop();
+
+            if (heap.length > 0) {
+                heapifyDown(0);
+            }
+
+            lastOperation = `Extraer: ${valor}`;
+            updateDisplay();
+        }
+
+        function peek() {
+            if (heap.length === 0) {
+                alert('Heap vacío');
+                return;
+            }
+
+            const valor = heap[0];
+            lastOperation = `Peek: ${valor}`;
+            alert(`Elemento en la raíz: ${valor}`);
+            updateDisplay();
+        }
+
+        function clearHeap() {
+            heap = [];
+            lastOperation = 'Limpiar';
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            const container = document.getElementById('heapContainer');
+            const arrayView = document.getElementById('arrayView');
+            const arrayItems = document.getElementById('arrayItems');
+            const sizeSpan = document.getElementById('size');
+            const tipoSpan = document.getElementById('tipo');
+            const lastOpSpan = document.getElementById('lastOp');
+            const extraerBtn = document.getElementById('extraerBtn');
+            const peekBtn = document.getElementById('peekBtn');
+            const tipoSelect = document.getElementById('tipoHeap');
+
+            tipoHeap = tipoSelect.value;
+            tipoSpan.textContent = tipoHeap === 'max' ? 'Max-Heap' : 'Min-Heap';
+
+            if (heap.length === 0) {
+                container.innerHTML = '<div style="text-align: center; color: #999; font-size: 20px; margin-top: 100px;">Heap vacío</div>';
+                arrayView.style.display = 'none';
+                extraerBtn.disabled = true;
+                peekBtn.disabled = true;
+            } else {
+                extraerBtn.disabled = false;
+                peekBtn.disabled = false;
+                arrayView.style.display = 'block';
+
+                // Mostrar como árbol
+                container.innerHTML = '';
+                mostrarArbol(0, 0, container);
+
+                // Mostrar como array
+                arrayItems.innerHTML = '';
+                for (let i = 0; i < heap.length; i++) {
+                    const indexItem = document.createElement('div');
+                    indexItem.className = 'array-item index';
+                    indexItem.textContent = i;
+                    arrayItems.appendChild(indexItem);
+
+                    const valueItem = document.createElement('div');
+                    valueItem.className = 'array-item';
+                    valueItem.textContent = heap[i];
+                    if (i === 0) {
+                        valueItem.style.background = 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)';
+                    }
+                    arrayItems.appendChild(valueItem);
+                }
+            }
+
+            sizeSpan.textContent = heap.length;
+            lastOpSpan.textContent = lastOperation;
+        }
+
+        function mostrarArbol(indice, nivel, container) {
+            if (indice >= heap.length) return;
+
+            // Crear nivel si no existe
+            let nivelDiv = container.querySelector(`.tree-level[data-nivel="${nivel}"]`);
+            if (!nivelDiv) {
+                nivelDiv = document.createElement('div');
+                nivelDiv.className = 'tree-level';
+                nivelDiv.setAttribute('data-nivel', nivel);
+                container.appendChild(nivelDiv);
+            }
+
+            const node = document.createElement('div');
+            node.className = 'heap-node';
+            if (indice === 0) {
+                node.classList.add('root');
+            }
+            node.textContent = heap[indice];
+            node.setAttribute('data-indice', indice);
+            nivelDiv.appendChild(node);
+
+            // Recursivamente mostrar hijos
+            mostrarArbol(hijoIzq(indice), nivel + 1, container);
+            mostrarArbol(hijoDer(indice), nivel + 1, container);
+        }
+
+        document.getElementById('tipoHeap').addEventListener('change', function() {
+            // Reconstruir heap con nuevo tipo
+            const valores = [...heap];
+            heap = [];
+            tipoHeap = this.value;
+            valores.forEach(v => {
+                heap.push(v);
+                heapifyUp(heap.length - 1);
+            });
+            updateDisplay();
+        });
+
+        document.getElementById('valorInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                insertar();
+            }
+        });
+
+        updateDisplay();
+    </script>
+</body>
+</html>

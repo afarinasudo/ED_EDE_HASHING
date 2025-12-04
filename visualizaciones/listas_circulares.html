@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualización: Listas Circulares</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        input, button, select {
+            padding: 12px 20px;
+            font-size: 16px;
+            border: 2px solid #4facfe;
+            border-radius: 8px;
+        }
+
+        input {
+            width: 150px;
+        }
+
+        select {
+            width: 200px;
+        }
+
+        button {
+            background: #4facfe;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #3d8bfe;
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .circular-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 400px;
+            margin: 30px 0;
+            position: relative;
+        }
+
+        .circular-view {
+            width: 500px;
+            height: 500px;
+            position: relative;
+            border: 3px dashed #4facfe;
+            border-radius: 50%;
+            margin: 0 auto;
+        }
+
+        .node {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 50%;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            animation: fadeIn 0.3s ease-out;
+            transform: translate(-50%, -50%);
+        }
+
+        .node.head {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            transform: translate(-50%, -50%) scale(1.2);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.3);
+        }
+
+        .node.head::before {
+            content: 'CABEZA';
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 12px;
+            color: #f5576c;
+            font-weight: bold;
+        }
+
+        .connection {
+            position: absolute;
+            background: #4facfe;
+            height: 3px;
+            transform-origin: left center;
+        }
+
+        .linear-view {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 30px 0;
+            padding: 20px;
+        }
+
+        .linear-node {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 50%;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            position: relative;
+        }
+
+        .linear-node.head {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            transform: scale(1.2);
+        }
+
+        .arrow {
+            font-size: 30px;
+            color: #333;
+        }
+
+        .empty-message {
+            text-align: center;
+            color: #999;
+            font-size: 20px;
+            margin-top: 200px;
+        }
+
+        .view-toggle {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .view-toggle button {
+            margin: 0 10px;
+        }
+
+        .info {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0f0f0;
+            border-radius: 8px;
+        }
+
+        .info p {
+            margin: 5px 0;
+            font-size: 18px;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+
+        .legend {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔄 Visualización de Listas Circulares</h1>
+
+        <div class="controls">
+            <input type="text" id="valorInput" placeholder="Valor" maxlength="10">
+            <select id="operacionSelect">
+                <option value="inicio">Insertar al inicio</option>
+                <option value="final">Insertar al final</option>
+            </select>
+            <button onclick="insertar()">Insertar</button>
+            <button onclick="eliminar()" id="eliminarBtn">Eliminar</button>
+            <button onclick="rotar()" id="rotarBtn">Rotar</button>
+            <button onclick="clearList()">Limpiar</button>
+        </div>
+
+        <div class="view-toggle">
+            <button onclick="mostrarVista('circular')" style="background: #4facfe;">Vista Circular</button>
+            <button onclick="mostrarVista('linear')" style="background: #00f2fe;">Vista Lineal</button>
+        </div>
+
+        <div class="circular-container" id="circularView">
+            <div class="circular-view" id="circularContainer">
+                <div class="empty-message" id="emptyMessage">Lista vacía</div>
+            </div>
+        </div>
+
+        <div class="linear-view" id="linearView" style="display: none;">
+            <div class="empty-message" id="emptyMessageLinear">Lista vacía</div>
+        </div>
+
+        <div class="info" id="info">
+            <p><strong>Tamaño:</strong> <span id="size">0</span></p>
+            <p><strong>Vista:</strong> <span id="vista">Circular</span></p>
+            <p><strong>Última operación:</strong> <span id="lastOp">-</span></p>
+        </div>
+
+        <div class="legend">
+            <h3>📖 Conceptos</h3>
+            <p>
+                <strong>Lista Circular:</strong> El último nodo apunta de vuelta al primer nodo, formando un círculo.<br><br>
+                <strong>Características:</strong><br>
+                • No hay "fin" de la lista<br>
+                • Puede comenzar desde cualquier nodo<br>
+                • Útil para estructuras rotativas<br><br>
+                <strong>Aplicaciones:</strong><br>
+                • Buffers circulares<br>
+                • Round-robin scheduling<br>
+                • Juegos (ruleta, turnos)<br>
+                • Procesamiento de datos en anillo
+            </p>
+        </div>
+    </div>
+
+    <script>
+        class NodoCircular {
+            constructor(valor) {
+                this.dato = valor;
+                this.siguiente = null;
+            }
+        }
+
+        class ListaCircular {
+            constructor() {
+                this.cabeza = null;
+                this.tamano = 0;
+            }
+
+            insertarInicio(valor) {
+                const nuevoNodo = new NodoCircular(valor);
+                if (this.cabeza === null) {
+                    nuevoNodo.siguiente = nuevoNodo;
+                    this.cabeza = nuevoNodo;
+                } else {
+                    nuevoNodo.siguiente = this.cabeza;
+                    let ultimo = this.cabeza;
+                    while (ultimo.siguiente !== this.cabeza) {
+                        ultimo = ultimo.siguiente;
+                    }
+                    ultimo.siguiente = nuevoNodo;
+                    this.cabeza = nuevoNodo;
+                }
+                this.tamano++;
+            }
+
+            insertarFinal(valor) {
+                const nuevoNodo = new NodoCircular(valor);
+                if (this.cabeza === null) {
+                    nuevoNodo.siguiente = nuevoNodo;
+                    this.cabeza = nuevoNodo;
+                } else {
+                    let ultimo = this.cabeza;
+                    while (ultimo.siguiente !== this.cabeza) {
+                        ultimo = ultimo.siguiente;
+                    }
+                    ultimo.siguiente = nuevoNodo;
+                    nuevoNodo.siguiente = this.cabeza;
+                }
+                this.tamano++;
+            }
+
+            eliminar(valor) {
+                if (this.cabeza === null) return false;
+
+                let actual = this.cabeza;
+                let anterior = null;
+
+                do {
+                    if (actual.dato === valor) break;
+                    anterior = actual;
+                    actual = actual.siguiente;
+                } while (actual !== this.cabeza);
+
+                if (actual.dato !== valor) return false;
+
+                if (this.tamano === 1) {
+                    this.cabeza = null;
+                } else {
+                    if (anterior === null) {
+                        let ultimo = this.cabeza;
+                        while (ultimo.siguiente !== this.cabeza) {
+                            ultimo = ultimo.siguiente;
+                        }
+                        ultimo.siguiente = this.cabeza.siguiente;
+                        this.cabeza = this.cabeza.siguiente;
+                    } else {
+                        anterior.siguiente = actual.siguiente;
+                        if (actual === this.cabeza) {
+                            this.cabeza = anterior.siguiente;
+                        }
+                    }
+                }
+                this.tamano--;
+                return true;
+            }
+
+            rotar() {
+                if (this.cabeza !== null && this.tamano > 1) {
+                    this.cabeza = this.cabeza.siguiente;
+                }
+            }
+        }
+
+        let lista = new ListaCircular();
+        let lastOperation = '-';
+        let vistaActual = 'circular';
+
+        function updateDisplay() {
+            if (vistaActual === 'circular') {
+                mostrarVistaCircular();
+            } else {
+                mostrarVistaLinear();
+            }
+
+            const sizeSpan = document.getElementById('size');
+            const lastOpSpan = document.getElementById('lastOp');
+            const vistaSpan = document.getElementById('vista');
+            const eliminarBtn = document.getElementById('eliminarBtn');
+            const rotarBtn = document.getElementById('rotarBtn');
+
+            sizeSpan.textContent = lista.tamano;
+            lastOpSpan.textContent = lastOperation;
+            vistaSpan.textContent = vistaActual === 'circular' ? 'Circular' : 'Lineal';
+
+            if (lista.cabeza === null) {
+                eliminarBtn.disabled = true;
+                rotarBtn.disabled = true;
+            } else {
+                eliminarBtn.disabled = false;
+                rotarBtn.disabled = false;
+            }
+        }
+
+        function mostrarVistaCircular() {
+            const container = document.getElementById('circularContainer');
+            container.innerHTML = '';
+
+            if (lista.cabeza === null) {
+                container.innerHTML = '<div class="empty-message">Lista vacía</div>';
+                return;
+            }
+
+            const radio = 200;
+            const nodos = [];
+            let actual = lista.cabeza;
+            let indice = 0;
+
+            do {
+                const angulo = (2 * Math.PI * indice) / lista.tamano - Math.PI / 2;
+                const x = 250 + radio * Math.cos(angulo);
+                const y = 250 + radio * Math.sin(angulo);
+
+                const node = document.createElement('div');
+                node.className = 'node';
+                if (actual === lista.cabeza) {
+                    node.classList.add('head');
+                }
+                node.textContent = actual.dato;
+                node.style.left = x + 'px';
+                node.style.top = y + 'px';
+                container.appendChild(node);
+
+                nodos.push({ node, x, y, siguiente: actual.siguiente });
+                actual = actual.siguiente;
+                indice++;
+            } while (actual !== lista.cabeza);
+
+            // Dibujar conexiones
+            nodos.forEach((nodo, i) => {
+                const siguiente = nodos.find(n => n.siguiente === nodo.siguiente);
+                if (siguiente) {
+                    const dx = siguiente.x - nodo.x;
+                    const dy = siguiente.y - nodo.y;
+                    const distancia = Math.sqrt(dx * dx + dy * dy);
+                    const angulo = Math.atan2(dy, dx) * 180 / Math.PI;
+
+                    const connection = document.createElement('div');
+                    connection.className = 'connection';
+                    connection.style.width = distancia + 'px';
+                    connection.style.left = nodo.x + 'px';
+                    connection.style.top = nodo.y + 'px';
+                    connection.style.transform = `rotate(${angulo}deg)`;
+                    connection.style.opacity = '0.5';
+                    container.appendChild(connection);
+                }
+            });
+        }
+
+        function mostrarVistaLinear() {
+            const container = document.getElementById('linearView');
+            container.innerHTML = '';
+
+            if (lista.cabeza === null) {
+                container.innerHTML = '<div class="empty-message">Lista vacía</div>';
+                return;
+            }
+
+            let actual = lista.cabeza;
+            let contador = 0;
+
+            do {
+                const nodeDiv = document.createElement('div');
+                nodeDiv.style.display = 'flex';
+                nodeDiv.style.alignItems = 'center';
+                nodeDiv.style.gap = '10px';
+
+                const node = document.createElement('div');
+                node.className = 'linear-node';
+                if (actual === lista.cabeza) {
+                    node.classList.add('head');
+                }
+                node.textContent = actual.dato;
+                nodeDiv.appendChild(node);
+
+                if (contador < lista.tamano - 1 || lista.tamano === 1) {
+                    const arrow = document.createElement('span');
+                    arrow.className = 'arrow';
+                    arrow.textContent = '→';
+                    nodeDiv.appendChild(arrow);
+                }
+
+                if (contador === lista.tamano - 1 && lista.tamano > 1) {
+                    const vuelta = document.createElement('span');
+                    vuelta.style.color = '#4facfe';
+                    vuelta.style.fontSize = '14px';
+                    vuelta.textContent = '(vuelve al inicio)';
+                    nodeDiv.appendChild(vuelta);
+                }
+
+                container.appendChild(nodeDiv);
+                actual = actual.siguiente;
+                contador++;
+            } while (actual !== lista.cabeza);
+        }
+
+        function mostrarVista(tipo) {
+            vistaActual = tipo;
+            const circularView = document.getElementById('circularView');
+            const linearView = document.getElementById('linearView');
+
+            if (tipo === 'circular') {
+                circularView.style.display = 'flex';
+                linearView.style.display = 'none';
+            } else {
+                circularView.style.display = 'none';
+                linearView.style.display = 'flex';
+            }
+
+            updateDisplay();
+        }
+
+        function insertar() {
+            const input = document.getElementById('valorInput');
+            const select = document.getElementById('operacionSelect');
+            const valor = input.value.trim();
+
+            if (valor === '') {
+                alert('Por favor ingrese un valor');
+                return;
+            }
+
+            if (select.value === 'inicio') {
+                lista.insertarInicio(valor);
+                lastOperation = `Insertar al inicio: ${valor}`;
+            } else {
+                lista.insertarFinal(valor);
+                lastOperation = `Insertar al final: ${valor}`;
+            }
+
+            input.value = '';
+            updateDisplay();
+        }
+
+        function eliminar() {
+            const input = document.getElementById('valorInput');
+            const valor = input.value.trim();
+
+            if (valor === '') {
+                alert('Por favor ingrese un valor a eliminar');
+                return;
+            }
+
+            if (lista.eliminar(valor)) {
+                lastOperation = `Eliminar: ${valor} (encontrado)`;
+            } else {
+                lastOperation = `Eliminar: ${valor} (no encontrado)`;
+                alert('Valor no encontrado');
+            }
+
+            input.value = '';
+            updateDisplay();
+        }
+
+        function rotar() {
+            lista.rotar();
+            lastOperation = 'Rotar';
+            updateDisplay();
+        }
+
+        function clearList() {
+            lista = new ListaCircular();
+            lastOperation = 'Limpiar';
+            updateDisplay();
+        }
+
+        document.getElementById('valorInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                insertar();
+            }
+        });
+
+        updateDisplay();
+    </script>
+</body>
+</html>

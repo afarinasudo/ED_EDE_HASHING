@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualización: Tablas Hash - Encadenamiento</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        input, button {
+            padding: 12px 20px;
+            font-size: 16px;
+            border: 2px solid #a8edea;
+            border-radius: 8px;
+        }
+
+        input {
+            width: 150px;
+        }
+
+        button {
+            background: #a8edea;
+            color: #333;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #7dd3d0;
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .hash-table {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .bucket {
+            background: #f0f0f0;
+            border: 2px solid #a8edea;
+            border-radius: 10px;
+            padding: 15px;
+            min-height: 100px;
+        }
+
+        .bucket-header {
+            text-align: center;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+            padding: 5px;
+            background: #a8edea;
+            border-radius: 5px;
+        }
+
+        .bucket-items {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .hash-item {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            padding: 10px;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .hash-item .clave {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .hash-item .valor {
+            color: #666;
+        }
+
+        .arrow {
+            color: #999;
+            margin: 0 5px;
+        }
+
+        .empty-bucket {
+            text-align: center;
+            color: #999;
+            font-style: italic;
+            padding: 10px;
+        }
+
+        .info {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0f0f0;
+            border-radius: 8px;
+        }
+
+        .info p {
+            margin: 5px 0;
+            font-size: 18px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #a8edea;
+        }
+
+        .stat-card h4 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .stat-card .value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #a8edea;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .legend {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔑 Visualización de Tablas Hash - Encadenamiento</h1>
+
+        <div class="controls">
+            <input type="number" id="claveInput" placeholder="Clave" min="0">
+            <input type="text" id="valorInput" placeholder="Valor" maxlength="20">
+            <button onclick="insertar()">Insertar</button>
+            <button onclick="buscar()" id="buscarBtn">Buscar</button>
+            <button onclick="eliminar()" id="eliminarBtn">Eliminar</button>
+            <button onclick="clearHash()">Limpiar</button>
+        </div>
+
+        <div class="hash-table" id="hashTable"></div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <h4>Capacidad</h4>
+                <div class="value" id="capacidad">11</div>
+            </div>
+            <div class="stat-card">
+                <h4>Elementos</h4>
+                <div class="value" id="elementos">0</div>
+            </div>
+            <div class="stat-card">
+                <h4>Factor de Carga</h4>
+                <div class="value" id="factorCarga">0.00</div>
+            </div>
+            <div class="stat-card">
+                <h4>Buckets Vacíos</h4>
+                <div class="value" id="bucketsVacios">11</div>
+            </div>
+            <div class="stat-card">
+                <h4>Colisiones</h4>
+                <div class="value" id="colisiones">0</div>
+            </div>
+        </div>
+
+        <div class="info" id="info">
+            <p><strong>Última operación:</strong> <span id="lastOp">-</span></p>
+        </div>
+
+        <div class="legend">
+            <h3>📖 Conceptos</h3>
+            <p>
+                <strong>Tabla Hash con Encadenamiento:</strong> Cada bucket contiene una lista enlazada de elementos.<br><br>
+                <strong>Función Hash:</strong> h(k) = k mod m (m = capacidad)<br><br>
+                <strong>Resolución de Colisiones:</strong> Cuando dos claves mapean al mismo bucket, se agregan a la lista del bucket.<br><br>
+                <strong>Complejidad:</strong><br>
+                • Promedio: O(1 + α) donde α = n/m (factor de carga)<br>
+                • Peor caso: O(n) si todas las claves van al mismo bucket<br><br>
+                <strong>Ventajas:</strong> Simple, factor de carga puede ser > 1<br>
+                <strong>Desventajas:</strong> Memoria adicional para punteros
+            </p>
+        </div>
+    </div>
+
+    <script>
+        const CAPACIDAD = 11;
+        let tabla = Array(CAPACIDAD).fill(null).map(() => []);
+        let lastOperation = '-';
+
+        function hash(clave) {
+            return clave % CAPACIDAD;
+        }
+
+        function insertar() {
+            const claveInput = document.getElementById('claveInput');
+            const valorInput = document.getElementById('valorInput');
+            const clave = parseInt(claveInput.value);
+            const valor = valorInput.value.trim();
+
+            if (isNaN(clave) || valor === '') {
+                alert('Por favor ingrese clave (número) y valor');
+                return;
+            }
+
+            const indice = hash(clave);
+
+            // Verificar si la clave ya existe
+            const existente = tabla[indice].find(item => item.clave === clave);
+            if (existente) {
+                existente.valor = valor;
+                lastOperation = `Actualizar: (${clave}, ${valor}) en bucket ${indice}`;
+            } else {
+                tabla[indice].push({ clave, valor });
+                lastOperation = `Insertar: (${clave}, ${valor}) en bucket ${indice}`;
+            }
+
+            claveInput.value = '';
+            valorInput.value = '';
+            updateDisplay();
+        }
+
+        function buscar() {
+            const claveInput = document.getElementById('claveInput');
+            const clave = parseInt(claveInput.value);
+
+            if (isNaN(clave)) {
+                alert('Por favor ingrese una clave');
+                return;
+            }
+
+            const indice = hash(clave);
+            const item = tabla[indice].find(item => item.clave === clave);
+
+            if (item) {
+                lastOperation = `Buscar: clave ${clave} encontrada, valor: ${item.valor}`;
+                alert(`Clave ${clave} encontrada: ${item.valor}`);
+            } else {
+                lastOperation = `Buscar: clave ${clave} no encontrada`;
+                alert('Clave no encontrada');
+            }
+
+            claveInput.value = '';
+            updateDisplay();
+        }
+
+        function eliminar() {
+            const claveInput = document.getElementById('claveInput');
+            const clave = parseInt(claveInput.value);
+
+            if (isNaN(clave)) {
+                alert('Por favor ingrese una clave');
+                return;
+            }
+
+            const indice = hash(clave);
+            const posicion = tabla[indice].findIndex(item => item.clave === clave);
+
+            if (posicion !== -1) {
+                tabla[indice].splice(posicion, 1);
+                lastOperation = `Eliminar: clave ${clave} eliminada del bucket ${indice}`;
+            } else {
+                lastOperation = `Eliminar: clave ${clave} no encontrada`;
+                alert('Clave no encontrada');
+            }
+
+            claveInput.value = '';
+            updateDisplay();
+        }
+
+        function clearHash() {
+            tabla = Array(CAPACIDAD).fill(null).map(() => []);
+            lastOperation = 'Limpiar';
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            const container = document.getElementById('hashTable');
+            container.innerHTML = '';
+
+            let elementos = 0;
+            let bucketsVacios = 0;
+            let colisiones = 0;
+
+            for (let i = 0; i < CAPACIDAD; i++) {
+                const bucket = document.createElement('div');
+                bucket.className = 'bucket';
+
+                const header = document.createElement('div');
+                header.className = 'bucket-header';
+                header.textContent = `Bucket[${i}]`;
+                bucket.appendChild(header);
+
+                const items = document.createElement('div');
+                items.className = 'bucket-items';
+
+                if (tabla[i].length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'empty-bucket';
+                    empty.textContent = '(vacío)';
+                    items.appendChild(empty);
+                    bucketsVacios++;
+                } else {
+                    elementos += tabla[i].length;
+                    if (tabla[i].length > 1) {
+                        colisiones += tabla[i].length - 1;
+                    }
+
+                    tabla[i].forEach((item, idx) => {
+                        const itemDiv = document.createElement('div');
+                        itemDiv.className = 'hash-item';
+
+                        const claveValor = document.createElement('div');
+                        claveValor.innerHTML = `<span class="clave">${item.clave}</span> : <span class="valor">${item.valor}</span>`;
+                        itemDiv.appendChild(claveValor);
+
+                        if (idx < tabla[i].length - 1) {
+                            const arrow = document.createElement('span');
+                            arrow.className = 'arrow';
+                            arrow.textContent = '→';
+                            itemDiv.appendChild(arrow);
+                        }
+
+                        items.appendChild(itemDiv);
+                    });
+                }
+
+                bucket.appendChild(items);
+                container.appendChild(bucket);
+            }
+
+            // Actualizar estadísticas
+            document.getElementById('elementos').textContent = elementos;
+            document.getElementById('factorCarga').textContent = (elementos / CAPACIDAD).toFixed(2);
+            document.getElementById('bucketsVacios').textContent = bucketsVacios;
+            document.getElementById('colisiones').textContent = colisiones;
+            document.getElementById('lastOp').textContent = lastOperation;
+        }
+
+        document.getElementById('claveInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                insertar();
+            }
+        });
+
+        updateDisplay();
+    </script>
+</body>
+</html>

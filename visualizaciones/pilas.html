@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualización: Pilas (Stacks)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        input, button {
+            padding: 12px 20px;
+            font-size: 16px;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+        }
+
+        input {
+            width: 150px;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .stack-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 400px;
+            margin: 30px 0;
+        }
+
+        .stack-item {
+            width: 200px;
+            height: 60px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            margin: 5px 0;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            transition: all 0.3s;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .stack-item.top {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            transform: scale(1.1);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.3);
+        }
+
+        .stack-item.removing {
+            animation: slideOut 0.3s ease-in;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideOut {
+            from {
+                opacity: 1;
+                transform: translateY(0);
+            }
+            to {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+        }
+
+        .info {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0f0f0;
+            border-radius: 8px;
+        }
+
+        .info p {
+            margin: 5px 0;
+            font-size: 18px;
+        }
+
+        .empty-message {
+            text-align: center;
+            color: #999;
+            font-size: 20px;
+            margin-top: 100px;
+        }
+
+        .legend {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .legend h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 5px 0;
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 30px;
+            border-radius: 5px;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📚 Visualización de Pilas (Stacks)</h1>
+
+        <div class="controls">
+            <input type="text" id="valorInput" placeholder="Valor a insertar" maxlength="10">
+            <button onclick="pushStack()" id="pushBtn">Push (Insertar)</button>
+            <button onclick="popStack()" id="popBtn">Pop (Eliminar)</button>
+            <button onclick="topStack()" id="topBtn">Top (Ver cima)</button>
+            <button onclick="clearStack()">Limpiar</button>
+            <button onclick="togglePasoAPaso()" id="pasoBtn">Modo Paso a Paso</button>
+            <button onclick="siguientePaso()" id="siguienteBtn" disabled>Siguiente Paso</button>
+        </div>
+
+        <div class="stack-container" id="stackContainer">
+            <div class="empty-message" id="emptyMessage">Pila vacía</div>
+        </div>
+
+        <div class="info" id="info">
+            <p><strong>Tamaño:</strong> <span id="size">0</span></p>
+            <p><strong>Última operación:</strong> <span id="lastOp">-</span></p>
+        </div>
+
+        <div class="legend">
+            <h3>📖 Conceptos</h3>
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);"></div>
+                <span><strong>TOPE:</strong> Último elemento insertado (LIFO - Last In, First Out)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);"></div>
+                <span><strong>Elementos:</strong> Se insertan y eliminan solo por el tope</span>
+            </div>
+            <p style="margin-top: 10px;">
+                <strong>Operaciones:</strong><br>
+                • <strong>Push:</strong> Inserta elemento en la cima (O(1))<br>
+                • <strong>Pop:</strong> Elimina elemento de la cima (O(1))<br>
+                • <strong>Top:</strong> Consulta elemento de la cima sin eliminarlo (O(1))
+            </p>
+        </div>
+    </div>
+
+    <script>
+        let stack = [];
+        let lastOperation = '-';
+        let pasoAPasoMode = false;
+        let historial = [];
+        let pasoActual = -1;
+
+        function updateDisplay() {
+            const container = document.getElementById('stackContainer');
+            const emptyMessage = document.getElementById('emptyMessage');
+            const sizeSpan = document.getElementById('size');
+            const lastOpSpan = document.getElementById('lastOp');
+            const popBtn = document.getElementById('popBtn');
+            const topBtn = document.getElementById('topBtn');
+
+            // Limpiar contenedor
+            container.innerHTML = '';
+
+            if (stack.length === 0) {
+                container.innerHTML = '<div class="empty-message">Pila vacía</div>';
+                popBtn.disabled = true;
+                topBtn.disabled = true;
+            } else {
+                popBtn.disabled = false;
+                topBtn.disabled = false;
+
+                // Mostrar elementos de abajo hacia arriba
+                for (let i = stack.length - 1; i >= 0; i--) {
+                    const item = document.createElement('div');
+                    item.className = 'stack-item';
+                    if (i === stack.length - 1) {
+                        item.classList.add('top');
+                    }
+                    item.textContent = stack[i];
+                    container.appendChild(item);
+                }
+            }
+
+            sizeSpan.textContent = stack.length;
+            lastOpSpan.textContent = lastOperation;
+        }
+
+        function pushStack() {
+            const input = document.getElementById('valorInput');
+            const valor = input.value.trim();
+
+            if (valor === '') {
+                alert('Por favor ingrese un valor');
+                return;
+            }
+
+            if (pasoAPasoMode) {
+                historial.push({ tipo: 'push', valor: valor, stackAntes: [...stack] });
+                pasoActual = -1; // Resetear para empezar desde el principio
+                document.getElementById('siguienteBtn').textContent = `Siguiente Paso (0/${historial.length})`;
+                document.getElementById('siguienteBtn').disabled = false;
+                lastOperation = `Push: ${valor} (agregado - ${historial.length} operaciones en cola)`;
+            } else {
+                stack.push(valor);
+                lastOperation = `Push: ${valor}`;
+            }
+            input.value = '';
+            updateDisplay();
+        }
+
+        function popStack() {
+            if (stack.length === 0) {
+                alert('Pila vacía, no se puede hacer pop');
+                return;
+            }
+
+            if (pasoAPasoMode) {
+                historial.push({ tipo: 'pop', valor: stack[stack.length - 1], stackAntes: [...stack] });
+                pasoActual = -1; // Resetear para empezar desde el principio
+                document.getElementById('siguienteBtn').textContent = `Siguiente Paso (0/${historial.length})`;
+                document.getElementById('siguienteBtn').disabled = false;
+                lastOperation = `Pop: ${stack[stack.length - 1]} (agregado - ${historial.length} operaciones en cola)`;
+                updateDisplay();
+            } else {
+                const valor = stack.pop();
+                lastOperation = `Pop: ${valor}`;
+                updateDisplay();
+            }
+        }
+
+        function topStack() {
+            if (stack.length === 0) {
+                alert('Pila vacía, no hay elemento en la cima');
+                return;
+            }
+
+            const valor = stack[stack.length - 1];
+            lastOperation = `Top: ${valor}`;
+            alert(`Elemento en la cima: ${valor}`);
+            updateDisplay();
+        }
+
+        function togglePasoAPaso() {
+            pasoAPasoMode = !pasoAPasoMode;
+            if (pasoAPasoMode) {
+                historial = [];
+                pasoActual = -1;
+                document.getElementById('pasoBtn').textContent = 'Modo Normal';
+                document.getElementById('siguienteBtn').disabled = true;
+                document.getElementById('siguienteBtn').textContent = 'Siguiente Paso (0)';
+                lastOperation = 'Modo Paso a Paso activado - Agregue operaciones';
+            } else {
+                // Ejecutar todas las operaciones pendientes antes de salir
+                if (historial.length > 0) {
+                    while (pasoActual < historial.length - 1) {
+                        pasoActual++;
+                        ejecutarPaso(pasoActual);
+                    }
+                }
+                document.getElementById('pasoBtn').textContent = 'Modo Paso a Paso';
+                document.getElementById('siguienteBtn').disabled = true;
+                historial = [];
+                pasoActual = -1;
+                lastOperation = 'Modo Normal activado';
+            }
+            updateDisplay();
+        }
+
+        function siguientePaso() {
+            if (historial.length === 0) {
+                alert('Agregue operaciones primero (Push o Pop)');
+                return;
+            }
+
+            if (pasoActual < historial.length - 1) {
+                pasoActual++;
+                ejecutarPaso(pasoActual);
+            } else {
+                alert('No hay más pasos. Agregue nuevas operaciones para continuar.');
+            }
+        }
+
+        function ejecutarPaso(indice) {
+            if (indice < 0 || indice >= historial.length) return;
+
+            const paso = historial[indice];
+
+            // Restaurar estado anterior
+            stack = [...paso.stackAntes];
+
+            // Ejecutar operación
+            if (paso.tipo === 'push') {
+                stack.push(paso.valor);
+                lastOperation = `Push: ${paso.valor} (Paso ${indice + 1}/${historial.length})`;
+            } else if (paso.tipo === 'pop') {
+                if (stack.length > 0) {
+                    const valor = stack.pop();
+                    lastOperation = `Pop: ${valor} (Paso ${indice + 1}/${historial.length})`;
+                }
+            }
+
+            updateDisplay();
+
+            if (indice < historial.length - 1) {
+                document.getElementById('siguienteBtn').textContent = `Siguiente Paso (${indice + 1}/${historial.length})`;
+                document.getElementById('siguienteBtn').disabled = false;
+            } else {
+                document.getElementById('siguienteBtn').textContent = `Siguiente Paso (${indice + 1}/${historial.length}) - Completo`;
+                document.getElementById('siguienteBtn').disabled = true;
+            }
+        }
+
+        function clearStack() {
+            stack = [];
+            historial = [];
+            pasoActual = -1;
+            lastOperation = 'Limpiar';
+            updateDisplay();
+        }
+
+        // Permitir Enter para push
+        document.getElementById('valorInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                pushStack();
+            }
+        });
+
+        // Inicializar
+        updateDisplay();
+    </script>
+</body>
+</html>

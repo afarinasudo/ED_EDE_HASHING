@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comparación: Lista vs Array para Inserción</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .comparison-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin: 30px 0;
+        }
+
+        .comparison-panel {
+            border: 3px solid;
+            border-radius: 15px;
+            padding: 20px;
+            background: #f9f9f9;
+        }
+
+        .comparison-panel.inefficient {
+            border-color: #f44336;
+            background: #ffebee;
+        }
+
+        .comparison-panel.efficient {
+            border-color: #4caf50;
+            background: #e8f5e9;
+        }
+
+        .panel-header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .panel-header.inefficient {
+            background: #f44336;
+            color: white;
+        }
+
+        .panel-header.efficient {
+            background: #4caf50;
+            color: white;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        input, button, select {
+            padding: 10px 15px;
+            font-size: 14px;
+            border-radius: 5px;
+            border: 2px solid;
+        }
+
+        input {
+            width: 120px;
+        }
+
+        select {
+            width: 150px;
+        }
+
+        button {
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .inefficient button {
+            background: #f44336;
+            color: white;
+            border-color: #d32f2f;
+        }
+
+        .efficient button {
+            background: #4caf50;
+            color: white;
+            border-color: #388e3c;
+        }
+
+        .structure-container {
+            min-height: 250px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .array-item, .list-node {
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 5px;
+            display: inline-block;
+            animation: slideIn 0.3s;
+        }
+
+        .array-item {
+            background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+            color: white;
+            margin: 3px;
+            min-width: 60px;
+            text-align: center;
+        }
+
+        .array-item.shifting {
+            background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+            animation: shiftRight 0.5s;
+        }
+
+        .list-node {
+            background: linear-gradient(135deg, #4caf50 0%, #388e3c 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .arrow {
+            color: #333;
+            font-size: 20px;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes shiftRight {
+            0% { transform: translateX(0); }
+            50% { transform: translateX(10px); }
+            100% { transform: translateX(0); }
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .metric-card {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 4px solid;
+            text-align: center;
+        }
+
+        .metric-card.inefficient {
+            border-color: #f44336;
+        }
+
+        .metric-card.efficient {
+            border-color: #4caf50;
+        }
+
+        .metric-label {
+            font-size: 11px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .metric-value {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .metric-card.inefficient .metric-value {
+            color: #f44336;
+        }
+
+        .metric-card.efficient .metric-value {
+            color: #4caf50;
+        }
+
+        .comparison-summary {
+            margin-top: 30px;
+            padding: 20px;
+            background: #fff3cd;
+            border-radius: 10px;
+            border-left: 5px solid #ffc107;
+        }
+
+        .empty-message {
+            text-align: center;
+            color: #999;
+            font-size: 18px;
+            padding: 20px;
+        }
+
+        .operation-log {
+            margin-top: 15px;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 5px;
+            font-size: 11px;
+            max-height: 100px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚖️ Comparación: Lista vs Array para Inserción al Inicio</h1>
+
+        <div class="comparison-container">
+            <!-- Lado Ineficiente: Array -->
+            <div class="comparison-panel inefficient">
+                <div class="panel-header inefficient">
+                    ❌ INEFICIENTE: Usando Array
+                </div>
+
+                <div class="controls">
+                    <input type="text" id="valorInputInefficient" placeholder="Valor" maxlength="10">
+                    <select id="posicionInefficient">
+                        <option value="inicio">Al inicio</option>
+                        <option value="final">Al final</option>
+                    </select>
+                    <button onclick="insertarInefficient()">Insertar</button>
+                </div>
+
+                <div class="structure-container" id="arrayContainer">
+                    <div class="empty-message">Array vacío</div>
+                </div>
+
+                <div class="metrics">
+                    <div class="metric-card inefficient">
+                        <div class="metric-label">Elementos</div>
+                        <div class="metric-value" id="sizeInefficient">0</div>
+                    </div>
+                    <div class="metric-card inefficient">
+                        <div class="metric-label">Desplazamientos</div>
+                        <div class="metric-value" id="shiftsInefficient">0</div>
+                    </div>
+                    <div class="metric-card inefficient">
+                        <div class="metric-label">Complejidad</div>
+                        <div class="metric-value" id="complexityInefficient">O(n)</div>
+                    </div>
+                </div>
+
+                <div class="operation-log" id="logInefficient">
+                    <strong>Log:</strong><br>
+                </div>
+            </div>
+
+            <!-- Lado Eficiente: Lista -->
+            <div class="comparison-panel efficient">
+                <div class="panel-header efficient">
+                    ✅ EFICIENTE: Usando Lista Enlazada
+                </div>
+
+                <div class="controls">
+                    <input type="text" id="valorInputEfficient" placeholder="Valor" maxlength="10">
+                    <select id="posicionEfficient">
+                        <option value="inicio">Al inicio</option>
+                        <option value="final">Al final</option>
+                    </select>
+                    <button onclick="insertarEfficient()">Insertar</button>
+                </div>
+
+                <div class="structure-container" id="listContainer">
+                    <div class="empty-message">Lista vacía</div>
+                </div>
+
+                <div class="metrics">
+                    <div class="metric-card efficient">
+                        <div class="metric-label">Elementos</div>
+                        <div class="metric-value" id="sizeEfficient">0</div>
+                    </div>
+                    <div class="metric-card efficient">
+                        <div class="metric-label">Desplazamientos</div>
+                        <div class="metric-value" id="shiftsEfficient">0</div>
+                    </div>
+                    <div class="metric-card efficient">
+                        <div class="metric-label">Complejidad</div>
+                        <div class="metric-value" id="complexityEfficient">O(1)</div>
+                    </div>
+                </div>
+
+                <div class="operation-log" id="logEfficient">
+                    <strong>Log:</strong><br>
+                </div>
+            </div>
+        </div>
+
+        <div class="comparison-summary">
+            <h3>📊 Análisis de la Comparación</h3>
+            <p><strong>❌ Array (Ineficiente):</strong> Para insertar al inicio, debe desplazar TODOS los elementos existentes una posición hacia la derecha. Con 100 elementos, necesita 100 desplazamientos. Complejidad: O(n)</p>
+            <p><strong>✅ Lista Enlazada (Eficiente):</strong> Para insertar al inicio, solo crea un nuevo nodo y actualiza un puntero. No necesita desplazar nada. Complejidad: O(1)</p>
+            <p><strong>💡 Conclusión:</strong> Para inserciones frecuentes al inicio, una lista enlazada es MUCHO más eficiente. Con 1000 elementos, el array requiere 1000 operaciones mientras que la lista solo 1.</p>
+        </div>
+    </div>
+
+    <script>
+        let arrayInefficient = [];
+        let shiftsInefficient = 0;
+
+        class Nodo {
+            constructor(valor) {
+                this.dato = valor;
+                this.siguiente = null;
+            }
+        }
+
+        let listaEfficient = null;
+        let shiftsEfficient = 0;
+
+        function insertarInefficient() {
+            const input = document.getElementById('valorInputInefficient');
+            const select = document.getElementById('posicionInefficient');
+            const valor = input.value.trim();
+
+            if (valor === '') {
+                alert('Ingrese un valor');
+                return;
+            }
+
+            if (select.value === 'inicio') {
+                // Array: desplazar todos los elementos - O(n)
+                arrayInefficient.unshift(valor);
+                shiftsInefficient += arrayInefficient.length - 1;
+
+                // Visualizar desplazamiento
+                const container = document.getElementById('arrayContainer');
+                container.innerHTML = '';
+                arrayInefficient.forEach((item, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'array-item';
+                    if (index === 0) {
+                        div.textContent = item + ' (nuevo)';
+                    } else {
+                        div.classList.add('shifting');
+                        div.textContent = item;
+                    }
+                    container.appendChild(div);
+                });
+
+                setTimeout(() => {
+                    updateArrayDisplay();
+                    addLog('inefficient', `Insertar al inicio(${valor}): O(n) - Desplazó ${arrayInefficient.length - 1} elementos`);
+                }, 500);
+            } else {
+                arrayInefficient.push(valor);
+                updateArrayDisplay();
+                addLog('inefficient', `Insertar al final(${valor}): O(1)`);
+            }
+
+            input.value = '';
+        }
+
+        function updateArrayDisplay() {
+            const container = document.getElementById('arrayContainer');
+            container.innerHTML = '';
+
+            if (arrayInefficient.length === 0) {
+                container.innerHTML = '<div class="empty-message">Array vacío</div>';
+            } else {
+                arrayInefficient.forEach((item, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'array-item';
+                    if (index === 0) {
+                        div.textContent = item + ' (inicio)';
+                    } else if (index === arrayInefficient.length - 1) {
+                        div.textContent = item + ' (final)';
+                    } else {
+                        div.textContent = item;
+                    }
+                    container.appendChild(div);
+                });
+            }
+
+            document.getElementById('sizeInefficient').textContent = arrayInefficient.length;
+            document.getElementById('complexityInefficient').textContent =
+                arrayInefficient.length > 0 ? 'O(n)' : 'O(1)';
+        }
+
+        function insertarEfficient() {
+            const input = document.getElementById('valorInputEfficient');
+            const select = document.getElementById('posicionEfficient');
+            const valor = input.value.trim();
+
+            if (valor === '') {
+                alert('Ingrese un valor');
+                return;
+            }
+
+            const nuevoNodo = new Nodo(valor);
+
+            if (select.value === 'inicio') {
+                // Lista: solo actualizar puntero - O(1)
+                nuevoNodo.siguiente = listaEfficient;
+                listaEfficient = nuevoNodo;
+                addLog('efficient', `Insertar al inicio(${valor}): O(1) - Sin desplazamientos`);
+            } else {
+                if (listaEfficient === null) {
+                    listaEfficient = nuevoNodo;
+                } else {
+                    let actual = listaEfficient;
+                    while (actual.siguiente !== null) {
+                        actual = actual.siguiente;
+                    }
+                    actual.siguiente = nuevoNodo;
+                }
+                addLog('efficient', `Insertar al final(${valor}): O(n) o O(1) con puntero`);
+            }
+
+            updateListDisplay();
+            input.value = '';
+        }
+
+        function updateListDisplay() {
+            const container = document.getElementById('listContainer');
+            container.innerHTML = '';
+
+            if (listaEfficient === null) {
+                container.innerHTML = '<div class="empty-message">Lista vacía</div>';
+            } else {
+                let actual = listaEfficient;
+                let count = 0;
+                while (actual !== null) {
+                    const nodeDiv = document.createElement('div');
+                    nodeDiv.className = 'list-node';
+                    nodeDiv.textContent = actual.dato;
+                    if (actual.siguiente !== null) {
+                        const arrow = document.createElement('span');
+                        arrow.className = 'arrow';
+                        arrow.textContent = '→';
+                        nodeDiv.appendChild(arrow);
+                    }
+                    container.appendChild(nodeDiv);
+                    actual = actual.siguiente;
+                    count++;
+                }
+            }
+
+            let count = 0;
+            let actual = listaEfficient;
+            while (actual !== null) {
+                count++;
+                actual = actual.siguiente;
+            }
+
+            document.getElementById('sizeEfficient').textContent = count;
+            document.getElementById('complexityEfficient').textContent = 'O(1)';
+        }
+
+        function addLog(type, message) {
+            const logElement = document.getElementById(`log${type === 'inefficient' ? 'Inefficient' : 'Efficient'}`);
+            const time = new Date().toLocaleTimeString();
+            logElement.innerHTML += `[${time}] ${message}<br>`;
+            logElement.scrollTop = logElement.scrollHeight;
+        }
+
+        document.getElementById('valorInputInefficient').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') insertarInefficient();
+        });
+
+        document.getElementById('valorInputEfficient').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') insertarEfficient();
+        });
+
+        updateArrayDisplay();
+        updateListDisplay();
+    </script>
+</body>
+</html>

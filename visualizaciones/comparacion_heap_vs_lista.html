@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comparación: Heap vs Lista Ordenada para Prioridad</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .comparison-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin: 30px 0;
+        }
+
+        .comparison-panel {
+            border: 3px solid;
+            border-radius: 15px;
+            padding: 20px;
+            background: #f9f9f9;
+        }
+
+        .comparison-panel.inefficient {
+            border-color: #f44336;
+            background: #ffebee;
+        }
+
+        .comparison-panel.efficient {
+            border-color: #4caf50;
+            background: #e8f5e9;
+        }
+
+        .panel-header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .panel-header.inefficient {
+            background: #f44336;
+            color: white;
+        }
+
+        .panel-header.efficient {
+            background: #4caf50;
+            color: white;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        input, button {
+            padding: 10px 15px;
+            font-size: 14px;
+            border-radius: 5px;
+            border: 2px solid;
+        }
+
+        input {
+            width: 120px;
+        }
+
+        button {
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .inefficient button {
+            background: #f44336;
+            color: white;
+            border-color: #d32f2f;
+        }
+
+        .efficient button {
+            background: #4caf50;
+            color: white;
+            border-color: #388e3c;
+        }
+
+        .structure-container {
+            min-height: 300px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .list-item, .heap-node {
+            padding: 12px;
+            margin: 5px 0;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            animation: slideIn 0.3s;
+        }
+
+        .list-item {
+            background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+            color: white;
+        }
+
+        .list-item.sorting {
+            background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+            animation: pulse 0.5s infinite;
+        }
+
+        .list-item.max {
+            background: linear-gradient(135deg, #4caf50 0%, #388e3c 100%);
+        }
+
+        .heap-node {
+            background: linear-gradient(135deg, #4caf50 0%, #388e3c 100%);
+            color: white;
+        }
+
+        .heap-node.root {
+            background: linear-gradient(135deg, #2196f3 0%, #1976d2 100%);
+            transform: scale(1.1);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .metric-card {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 4px solid;
+            text-align: center;
+        }
+
+        .metric-card.inefficient {
+            border-color: #f44336;
+        }
+
+        .metric-card.efficient {
+            border-color: #4caf50;
+        }
+
+        .metric-label {
+            font-size: 11px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .metric-value {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .metric-card.inefficient .metric-value {
+            color: #f44336;
+        }
+
+        .metric-card.efficient .metric-value {
+            color: #4caf50;
+        }
+
+        .comparison-summary {
+            margin-top: 30px;
+            padding: 20px;
+            background: #fff3cd;
+            border-radius: 10px;
+            border-left: 5px solid #ffc107;
+        }
+
+        .empty-message {
+            text-align: center;
+            color: #999;
+            font-size: 18px;
+            padding: 20px;
+        }
+
+        .operation-log {
+            margin-top: 15px;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 5px;
+            font-size: 11px;
+            max-height: 100px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚖️ Comparación: Heap vs Lista Ordenada para Cola de Prioridad</h1>
+
+        <div class="comparison-container">
+            <!-- Lado Ineficiente: Lista Ordenada -->
+            <div class="comparison-panel inefficient">
+                <div class="panel-header inefficient">
+                    ❌ INEFICIENTE: Lista Ordenada
+                </div>
+
+                <div class="controls">
+                    <input type="number" id="valorInputInefficient" placeholder="Prioridad" min="0" max="999">
+                    <button onclick="insertarInefficient()">Insertar</button>
+                    <button onclick="extraerInefficient()" id="extraerBtnInefficient">Extraer Máx</button>
+                </div>
+
+                <div class="structure-container" id="listContainer">
+                    <div class="empty-message">Lista vacía</div>
+                </div>
+
+                <div class="metrics">
+                    <div class="metric-card inefficient">
+                        <div class="metric-label">Elementos</div>
+                        <div class="metric-value" id="sizeInefficient">0</div>
+                    </div>
+                    <div class="metric-card inefficient">
+                        <div class="metric-label">Operaciones</div>
+                        <div class="metric-value" id="opsInefficient">0</div>
+                    </div>
+                    <div class="metric-card inefficient">
+                        <div class="metric-label">Complejidad</div>
+                        <div class="metric-value" id="complexityInefficient">O(n)</div>
+                    </div>
+                </div>
+
+                <div class="operation-log" id="logInefficient">
+                    <strong>Log:</strong><br>
+                </div>
+            </div>
+
+            <!-- Lado Eficiente: Heap -->
+            <div class="comparison-panel efficient">
+                <div class="panel-header efficient">
+                    ✅ EFICIENTE: Heap (Montón)
+                </div>
+
+                <div class="controls">
+                    <input type="number" id="valorInputEfficient" placeholder="Prioridad" min="0" max="999">
+                    <button onclick="insertarEfficient()">Insertar</button>
+                    <button onclick="extraerEfficient()" id="extraerBtnEfficient">Extraer Máx</button>
+                </div>
+
+                <div class="structure-container" id="heapContainer">
+                    <div class="empty-message">Heap vacío</div>
+                </div>
+
+                <div class="metrics">
+                    <div class="metric-card efficient">
+                        <div class="metric-label">Elementos</div>
+                        <div class="metric-value" id="sizeEfficient">0</div>
+                    </div>
+                    <div class="metric-card efficient">
+                        <div class="metric-label">Operaciones</div>
+                        <div class="metric-value" id="opsEfficient">0</div>
+                    </div>
+                    <div class="metric-card efficient">
+                        <div class="metric-label">Complejidad</div>
+                        <div class="metric-value" id="complexityEfficient">O(log n)</div>
+                    </div>
+                </div>
+
+                <div class="operation-log" id="logEfficient">
+                    <strong>Log:</strong><br>
+                </div>
+            </div>
+        </div>
+
+        <div class="comparison-summary">
+            <h3>📊 Análisis de la Comparación</h3>
+            <p><strong>❌ Lista Ordenada (Ineficiente):</strong> Para insertar, debe encontrar la posición correcta (búsqueda binaria O(log n)) y luego desplazar elementos O(n). Para extraer, elimina el último (O(1)) pero mantener ordenado requiere O(n). Complejidad total: O(n)</p>
+            <p><strong>✅ Heap (Eficiente):</strong> Para insertar, agrega al final y hace heapify up O(log n). Para extraer, intercambia raíz con último y hace heapify down O(log n). Complejidad: O(log n)</p>
+            <p><strong>💡 Conclusión:</strong> Para colas de prioridad, un heap es mucho más eficiente. Con 1000 elementos, la lista ordenada requiere O(n) operaciones mientras que el heap solo O(log n) ≈ 10 operaciones.</p>
+        </div>
+    </div>
+
+    <script>
+        let listaInefficient = [];
+        let opsInefficient = 0;
+
+        let heapEfficient = [];
+        let opsEfficient = 0;
+
+        function padre(i) {
+            return Math.floor((i - 1) / 2);
+        }
+
+        function hijoIzq(i) {
+            return 2 * i + 1;
+        }
+
+        function hijoDer(i) {
+            return 2 * i + 2;
+        }
+
+        function heapifyUp(i) {
+            if (i === 0) return;
+            const indicePadre = padre(i);
+            if (heapEfficient[i] > heapEfficient[indicePadre]) {
+                [heapEfficient[i], heapEfficient[indicePadre]] = [heapEfficient[indicePadre], heapEfficient[i]];
+                heapifyUp(indicePadre);
+            }
+        }
+
+        function heapifyDown(i) {
+            let max = i;
+            const hijoIzquierdo = hijoIzq(i);
+            const hijoDerecho = hijoDer(i);
+
+            if (hijoIzquierdo < heapEfficient.length && heapEfficient[hijoIzquierdo] > heapEfficient[max]) {
+                max = hijoIzquierdo;
+            }
+
+            if (hijoDerecho < heapEfficient.length && heapEfficient[hijoDerecho] > heapEfficient[max]) {
+                max = hijoDerecho;
+            }
+
+            if (max !== i) {
+                [heapEfficient[i], heapEfficient[max]] = [heapEfficient[max], heapEfficient[i]];
+                heapifyDown(max);
+            }
+        }
+
+        function insertarInefficient() {
+            const input = document.getElementById('valorInputInefficient');
+            const valor = parseInt(input.value);
+
+            if (isNaN(valor)) {
+                alert('Ingrese un número');
+                return;
+            }
+
+            // Lista ordenada: insertar en posición correcta - O(n)
+            let posicion = 0;
+            for (let i = 0; i < listaInefficient.length; i++) {
+                if (listaInefficient[i] >= valor) {
+                    posicion = i;
+                    break;
+                }
+                posicion = i + 1;
+            }
+
+            listaInefficient.splice(posicion, 0, valor);
+            opsInefficient += listaInefficient.length; // Simula búsqueda + desplazamiento
+
+            updateListDisplay();
+            addLog('inefficient', `Insertar(${valor}): O(n) - Buscó posición y desplazó elementos`);
+            input.value = '';
+        }
+
+        function extraerInefficient() {
+            if (listaInefficient.length === 0) {
+                alert('Lista vacía');
+                return;
+            }
+
+            // Lista ordenada: el máximo está al final
+            const valor = listaInefficient.pop();
+            opsInefficient++;
+            updateListDisplay();
+            addLog('inefficient', `Extraer(${valor}): O(1) - Pero mantener ordenado requiere O(n)`);
+        }
+
+        function updateListDisplay() {
+            const container = document.getElementById('listContainer');
+            container.innerHTML = '';
+
+            if (listaInefficient.length === 0) {
+                container.innerHTML = '<div class="empty-message">Lista vacía</div>';
+                document.getElementById('extraerBtnInefficient').disabled = true;
+            } else {
+                document.getElementById('extraerBtnInefficient').disabled = false;
+                listaInefficient.forEach((item, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'list-item';
+                    if (index === listaInefficient.length - 1) {
+                        div.classList.add('max');
+                    }
+                    div.textContent = `Prioridad: ${item}`;
+                    container.appendChild(div);
+                });
+            }
+
+            document.getElementById('sizeInefficient').textContent = listaInefficient.length;
+            document.getElementById('opsInefficient').textContent = opsInefficient;
+        }
+
+        function insertarEfficient() {
+            const input = document.getElementById('valorInputEfficient');
+            const valor = parseInt(input.value);
+
+            if (isNaN(valor)) {
+                alert('Ingrese un número');
+                return;
+            }
+
+            // Heap: insertar y heapify up - O(log n)
+            heapEfficient.push(valor);
+            heapifyUp(heapEfficient.length - 1);
+            opsEfficient += Math.ceil(Math.log2(heapEfficient.length)) + 1;
+
+            updateHeapDisplay();
+            addLog('efficient', `Insertar(${valor}): O(log n) - Heapify up`);
+            input.value = '';
+        }
+
+        function extraerEfficient() {
+            if (heapEfficient.length === 0) {
+                alert('Heap vacío');
+                return;
+            }
+
+            // Heap: extraer raíz y heapify down - O(log n)
+            const valor = heapEfficient[0];
+            heapEfficient[0] = heapEfficient[heapEfficient.length - 1];
+            heapEfficient.pop();
+
+            if (heapEfficient.length > 0) {
+                heapifyDown(0);
+            }
+
+            opsEfficient += Math.ceil(Math.log2(heapEfficient.length + 1)) + 1;
+            updateHeapDisplay();
+            addLog('efficient', `Extraer(${valor}): O(log n) - Heapify down`);
+        }
+
+        function updateHeapDisplay() {
+            const container = document.getElementById('heapContainer');
+            container.innerHTML = '';
+
+            if (heapEfficient.length === 0) {
+                container.innerHTML = '<div class="empty-message">Heap vacío</div>';
+                document.getElementById('extraerBtnEfficient').disabled = true;
+            } else {
+                document.getElementById('extraerBtnEfficient').disabled = false;
+                heapEfficient.forEach((item, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'heap-node';
+                    if (index === 0) {
+                        div.classList.add('root');
+                    }
+                    div.textContent = `Prioridad: ${item}${index === 0 ? ' (RAÍZ)' : ''}`;
+                    container.appendChild(div);
+                });
+            }
+
+            document.getElementById('sizeEfficient').textContent = heapEfficient.length;
+            document.getElementById('opsEfficient').textContent = opsEfficient;
+        }
+
+        function addLog(type, message) {
+            const logElement = document.getElementById(`log${type === 'inefficient' ? 'Inefficient' : 'Efficient'}`);
+            const time = new Date().toLocaleTimeString();
+            logElement.innerHTML += `[${time}] ${message}<br>`;
+            logElement.scrollTop = logElement.scrollHeight;
+        }
+
+        document.getElementById('valorInputInefficient').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') insertarInefficient();
+        });
+
+        document.getElementById('valorInputEfficient').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') insertarEfficient();
+        });
+
+        updateListDisplay();
+        updateHeapDisplay();
+    </script>
+</body>
+</html>

@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualización: Notación Polaca Inversa (RPN)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        input, button {
+            padding: 12px 20px;
+            font-size: 16px;
+            border: 2px solid #84fab0;
+            border-radius: 8px;
+        }
+
+        input {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        button {
+            background: #84fab0;
+            color: #333;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #6dd89f;
+            transform: translateY(-2px);
+        }
+
+        .examples {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .example-btn {
+            background: #8fd3f4;
+            padding: 8px 15px;
+            font-size: 14px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .example-btn:hover {
+            background: #6bc5e8;
+        }
+
+        .stack-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 300px;
+            margin: 30px 0;
+        }
+
+        .stack-item {
+            width: 200px;
+            height: 60px;
+            background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
+            color: #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            margin: 5px 0;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            transition: all 0.3s;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .stack-item.top {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            transform: scale(1.1);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.3);
+        }
+
+        .stack-item.operando {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+        }
+
+        .stack-item.operador {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .process {
+            background: #f0f0f0;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .process-step {
+            padding: 10px;
+            margin: 5px 0;
+            background: white;
+            border-radius: 5px;
+            border-left: 4px solid #84fab0;
+        }
+
+        .result {
+            text-align: center;
+            margin: 20px 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
+            border-radius: 10px;
+            font-size: 32px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .info {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0f0f0;
+            border-radius: 8px;
+        }
+
+        .legend {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧮 Visualización de Notación Polaca Inversa (RPN)</h1>
+
+        <div class="input-section">
+            <div class="input-group">
+                <input type="text" id="expresionInput" placeholder="Ingrese expresión RPN (ej: 3 4 + 5 *)">
+                <button onclick="evaluar()">Evaluar</button>
+                <button onclick="limpiar()">Limpiar</button>
+            </div>
+            <div class="examples">
+                <button class="example-btn" onclick="cargarEjemplo('3 4 +')">3 4 +</button>
+                <button class="example-btn" onclick="cargarEjemplo('5 3 4 + *')">5 3 4 + *</button>
+                <button class="example-btn" onclick="cargarEjemplo('2 3 ^')">2 3 ^</button>
+                <button class="example-btn" onclick="cargarEjemplo('10 2 / 3 +')">10 2 / 3 +</button>
+                <button class="example-btn" onclick="cargarEjemplo('15 7 1 1 + - / 3 *')">15 7 1 1 + - / 3 *</button>
+            </div>
+        </div>
+
+        <div class="process" id="process">
+            <p style="text-align: center; color: #999;">Proceso de evaluación aparecerá aquí...</p>
+        </div>
+
+        <div class="stack-container" id="stackContainer">
+            <div style="text-align: center; color: #999; font-size: 20px; margin-top: 100px;">
+                Pila vacía
+            </div>
+        </div>
+
+        <div class="result" id="result" style="display: none;">
+            Resultado: <span id="resultValue">0</span>
+        </div>
+
+        <div class="info" id="info">
+            <p><strong>Expresión:</strong> <span id="expresion">-</span></p>
+            <p><strong>Notación infija equivalente:</strong> <span id="infija">-</span></p>
+        </div>
+
+        <div class="legend">
+            <h3>📖 Conceptos</h3>
+            <p>
+                <strong>Notación Polaca Inversa (RPN):</strong> Forma de escribir expresiones donde los operadores siguen a sus operandos.<br><br>
+                <strong>Ventajas:</strong><br>
+                • No requiere paréntesis<br>
+                • Fácil de evaluar usando una pila<br>
+                • Usada en calculadoras HP y lenguajes como Forth, PostScript<br><br>
+                <strong>Algoritmo:</strong><br>
+                1. Leer tokens de izquierda a derecha<br>
+                2. Si es número: push a la pila<br>
+                3. Si es operador: pop dos operandos, aplicar operación, push resultado<br>
+                4. Al final, el resultado está en la cima de la pila<br><br>
+                <strong>Complejidad:</strong> O(n) donde n es el número de tokens
+            </p>
+        </div>
+    </div>
+
+    <script>
+        let stack = [];
+        let proceso = [];
+
+        function cargarEjemplo(expresion) {
+            document.getElementById('expresionInput').value = expresion;
+            evaluar();
+        }
+
+        function evaluar() {
+            const input = document.getElementById('expresionInput');
+            const expresion = input.value.trim();
+
+            if (expresion === '') {
+                alert('Por favor ingrese una expresión');
+                return;
+            }
+
+            stack = [];
+            proceso = [];
+            const tokens = expresion.split(/\s+/);
+            const processDiv = document.getElementById('process');
+            processDiv.innerHTML = '';
+
+            let paso = 1;
+
+            for (const token of tokens) {
+                if (esNumero(token)) {
+                    const numero = parseFloat(token);
+                    stack.push(numero);
+                    proceso.push(`Paso ${paso++}: Push ${numero}`);
+                } else if (esOperador(token)) {
+                    if (stack.length < 2) {
+                        proceso.push(`Paso ${paso++}: ERROR - Faltan operandos para ${token}`);
+                        mostrarError('Faltan operandos para el operador ' + token);
+                        return;
+                    }
+
+                    const b = stack.pop();
+                    const a = stack.pop();
+                    const resultado = aplicarOperacion(token, a, b);
+                    stack.push(resultado);
+                    proceso.push(`Paso ${paso++}: ${a} ${token} ${b} = ${resultado} (push ${resultado})`);
+                } else {
+                    proceso.push(`Paso ${paso++}: ERROR - Token desconocido: ${token}`);
+                    mostrarError('Token desconocido: ' + token);
+                    return;
+                }
+
+                const stepDiv = document.createElement('div');
+                stepDiv.className = 'process-step';
+                stepDiv.textContent = proceso[proceso.length - 1];
+                processDiv.appendChild(stepDiv);
+                stepDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+                updateStackDisplay();
+                awaitDelay(500);
+            }
+
+            if (stack.length !== 1) {
+                mostrarError('Expresión inválida (demasiados operandos)');
+                return;
+            }
+
+            const resultado = stack[0];
+            document.getElementById('resultValue').textContent = resultado;
+            document.getElementById('result').style.display = 'block';
+            document.getElementById('expresion').textContent = expresion;
+            document.getElementById('infija').textContent = convertirAInfija(expresion);
+        }
+
+        function esNumero(token) {
+            return !isNaN(token) && !isNaN(parseFloat(token));
+        }
+
+        function esOperador(token) {
+            return ['+', '-', '*', '/', '^'].includes(token);
+        }
+
+        function aplicarOperacion(operador, a, b) {
+            switch (operador) {
+                case '+': return a + b;
+                case '-': return a - b;
+                case '*': return a * b;
+                case '/':
+                    if (b === 0) {
+                        mostrarError('División por cero');
+                        return 0;
+                    }
+                    return a / b;
+                case '^': return Math.pow(a, b);
+                default: return 0;
+            }
+        }
+
+        function convertirAInfija(rpn) {
+            // Conversión simplificada para mostrar
+            const tokens = rpn.split(/\s+/);
+            if (tokens.length === 3 && tokens[2].match(/[+\-*/^]/)) {
+                return `(${tokens[0]} ${tokens[2]} ${tokens[1]})`;
+            }
+            return rpn; // Para expresiones más complejas, retornar la RPN
+        }
+
+        function updateStackDisplay() {
+            const container = document.getElementById('stackContainer');
+            container.innerHTML = '';
+
+            if (stack.length === 0) {
+                container.innerHTML = '<div style="text-align: center; color: #999; font-size: 20px; margin-top: 100px;">Pila vacía</div>';
+                return;
+            }
+
+            for (let i = stack.length - 1; i >= 0; i--) {
+                const item = document.createElement('div');
+                item.className = 'stack-item';
+                if (i === stack.length - 1) {
+                    item.classList.add('top');
+                }
+                item.textContent = stack[i];
+                container.appendChild(item);
+            }
+        }
+
+        function mostrarError(mensaje) {
+            alert('ERROR: ' + mensaje);
+        }
+
+        function limpiar() {
+            stack = [];
+            proceso = [];
+            document.getElementById('expresionInput').value = '';
+            document.getElementById('process').innerHTML = '<p style="text-align: center; color: #999;">Proceso de evaluación aparecerá aquí...</p>';
+            document.getElementById('result').style.display = 'none';
+            document.getElementById('expresion').textContent = '-';
+            document.getElementById('infija').textContent = '-';
+            updateStackDisplay();
+        }
+
+        function awaitDelay(ms) {
+            // Simulación de delay para visualización
+            const start = Date.now();
+            while (Date.now() - start < ms) {}
+        }
+
+        document.getElementById('expresionInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                evaluar();
+            }
+        });
+    </script>
+</body>
+</html>

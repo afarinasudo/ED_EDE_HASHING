@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualización: Backtracking - Resolvedor de Laberinto</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        button {
+            padding: 12px 20px;
+            font-size: 16px;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            background: #667eea;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .maze-container {
+            display: flex;
+            justify-content: center;
+            margin: 30px 0;
+            overflow-x: auto;
+        }
+
+        .maze {
+            display: grid;
+            gap: 2px;
+            background: #333;
+            padding: 2px;
+            border-radius: 5px;
+        }
+
+        .cell {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .cell.wall {
+            background: #333;
+        }
+
+        .cell.path {
+            background: #fff;
+        }
+
+        .cell.start {
+            background: #4caf50;
+            color: white;
+        }
+
+        .cell.end {
+            background: #f44336;
+            color: white;
+        }
+
+        .cell.visited {
+            background: #ffeb3b;
+        }
+
+        .cell.solution {
+            background: #2196f3;
+            color: white;
+        }
+
+        .cell.current {
+            background: #ff9800;
+            color: white;
+            animation: pulse 0.8s infinite;
+            box-shadow: 0 0 15px rgba(255, 152, 0, 0.8);
+        }
+
+        .cell.backtrack {
+            background: #ffcccc;
+            animation: fadeOut 0.5s;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0.5; }
+        }
+
+        .info {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0f0f0;
+            border-radius: 8px;
+        }
+
+        .info p {
+            margin: 5px 0;
+            font-size: 18px;
+        }
+
+        .path-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 8px;
+        }
+
+        .step-info {
+            margin-top: 15px;
+            padding: 10px;
+            background: #e3f2fd;
+            border-radius: 5px;
+            border-left: 4px solid #2196f3;
+        }
+
+        .legend {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .legend-items {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 30px;
+            border-radius: 5px;
+            border: 2px solid #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧩 Visualización: Backtracking - Resolvedor de Laberinto</h1>
+
+        <div class="controls">
+            <button onclick="resolver()" id="resolverBtn">Resolver Automático</button>
+            <button onclick="iniciarPasoAPaso()" id="pasoBtn">Iniciar Paso a Paso</button>
+            <button onclick="siguientePaso()" id="siguienteBtn" disabled>Siguiente Paso</button>
+            <button onclick="resetear()">Resetear</button>
+        </div>
+
+        <div class="maze-container">
+            <div class="maze" id="maze"></div>
+        </div>
+
+        <div class="info" id="info">
+            <p><strong>Estado:</strong> <span id="estado">Listo</span></p>
+            <p><strong>Pasos:</strong> <span id="pasos">0</span></p>
+            <p><strong>Posición actual:</strong> <span id="posicion">-</span></p>
+            <p><strong>Camino encontrado:</strong> <span id="camino">-</span></p>
+        </div>
+
+        <div class="step-info" id="stepInfo" style="display: none;">
+            <p><strong>Acción:</strong> <span id="accion">-</span></p>
+            <p><strong>Pila (camino):</strong> <span id="pila">-</span></p>
+        </div>
+
+        <div class="path-info" id="pathInfo" style="display: none;">
+            <h3>Camino encontrado:</h3>
+            <p id="pathDetails"></p>
+        </div>
+
+        <div class="legend">
+            <h3>📖 Conceptos</h3>
+            <div class="legend-items">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #4caf50;"></div>
+                    <span>Inicio (S)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #f44336;"></div>
+                    <span>Fin (E)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #333;"></div>
+                    <span>Muro</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ffeb3b;"></div>
+                    <span>Visitado</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #2196f3;"></div>
+                    <span>Solución</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ff9800;"></div>
+                    <span>Actual</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ffcccc;"></div>
+                    <span>Backtrack</span>
+                </div>
+            </div>
+            <p style="margin-top: 15px;">
+                <strong>Backtracking:</strong> Técnica algorítmica que explora todas las soluciones posibles retrocediendo cuando encuentra que una solución parcial no puede llevar a una solución válida.<br><br>
+                <strong>Uso de la pila:</strong><br>
+                • Mantener el camino actual (historial de movimientos)<br>
+                • Permitir retroceder cuando se encuentra un callejón sin salida<br><br>
+                <strong>Algoritmo:</strong><br>
+                1. Comenzar en la posición inicial<br>
+                2. Marcar posición como visitada<br>
+                3. Si es la salida: solución encontrada<br>
+                4. Intentar moverse en todas las direcciones posibles<br>
+                5. Para cada dirección válida: hacer push y recursión<br>
+                6. Si ninguna dirección funciona: hacer pop (backtrack)<br><br>
+                <strong>Complejidad:</strong> O(4^n) en el peor caso, donde n es el número de celdas
+            </p>
+        </div>
+    </div>
+
+    <script>
+        const laberinto = [
+            ['#', '#', '#', '#', '#', '#', '#', '#'],
+            ['#', 'S', ' ', ' ', '#', ' ', ' ', '#'],
+            ['#', ' ', '#', ' ', '#', ' ', '#', '#'],
+            ['#', ' ', '#', ' ', ' ', ' ', ' ', '#'],
+            ['#', ' ', '#', '#', '#', '#', ' ', '#'],
+            ['#', ' ', ' ', ' ', ' ', ' ', ' ', '#'],
+            ['#', '#', '#', '#', '#', '#', 'E', '#'],
+            ['#', '#', '#', '#', '#', '#', '#', '#']
+        ];
+
+        let laberintoEstado = laberinto.map(row => [...row]);
+        let camino = [];
+        let resolviendo = false;
+        let pasoAPasoMode = false;
+        let pasos = [];
+        let pasoActual = 0;
+        let pila = [];
+
+        function crearLaberinto() {
+            const mazeDiv = document.getElementById('maze');
+            mazeDiv.style.gridTemplateColumns = `repeat(${laberinto[0].length}, 40px)`;
+            mazeDiv.innerHTML = '';
+
+            for (let i = 0; i < laberinto.length; i++) {
+                for (let j = 0; j < laberinto[i].length; j++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.id = `cell-${i}-${j}`;
+
+                    if (laberinto[i][j] === '#') {
+                        cell.classList.add('wall');
+                        cell.textContent = '█';
+                    } else if (laberinto[i][j] === 'S') {
+                        cell.classList.add('start');
+                        cell.textContent = 'S';
+                    } else if (laberinto[i][j] === 'E') {
+                        cell.classList.add('end');
+                        cell.textContent = 'E';
+                    } else {
+                        cell.classList.add('path');
+                    }
+
+                    mazeDiv.appendChild(cell);
+                }
+            }
+        }
+
+        function resolver() {
+            if (resolviendo) return;
+            resolviendo = true;
+            resetear();
+
+            const inicio = { fila: 1, col: 1 };
+            const fin = { fila: 6, col: 6 };
+
+            document.getElementById('estado').textContent = 'Resolviendo...';
+            document.getElementById('resolverBtn').disabled = true;
+
+            resolverConAnimacion(inicio, fin);
+        }
+
+        async function resolverConAnimacion(inicio, fin) {
+            const encontrado = await resolverRecursivoAnimado(inicio.fila, inicio.col, fin, [], 0);
+
+            if (encontrado) {
+                document.getElementById('estado').textContent = '¡Solución encontrada!';
+                await mostrarCaminoAnimado();
+            } else {
+                document.getElementById('estado').textContent = 'No se encontró solución';
+            }
+
+            resolviendo = false;
+            document.getElementById('resolverBtn').disabled = false;
+        }
+
+        async function resolverRecursivoAnimado(fila, col, fin, caminoActual, delay) {
+            await sleep(delay);
+
+            if (fila === fin.fila && col === fin.col) {
+                camino = [...caminoActual, { fila, col }];
+                actualizarCelda(fila, col, 'current');
+                return true;
+            }
+
+            if (!esValida(fila, col)) {
+                return false;
+            }
+
+            laberintoEstado[fila][col] = 'V';
+            actualizarCelda(fila, col, 'visited');
+            caminoActual.push({ fila, col });
+            actualizarCelda(fila, col, 'current');
+
+            const direcciones = [
+                { df: 0, dc: 1, nombre: '→' },
+                { df: 1, dc: 0, nombre: '↓' },
+                { df: 0, dc: -1, nombre: '←' },
+                { df: -1, dc: 0, nombre: '↑' }
+            ];
+
+            for (const dir of direcciones) {
+                const nuevaFila = fila + dir.df;
+                const nuevaCol = col + dir.dc;
+
+                if (await resolverRecursivoAnimado(nuevaFila, nuevaCol, fin, caminoActual, 100)) {
+                    return true;
+                }
+            }
+
+            caminoActual.pop();
+            actualizarCelda(fila, col, 'backtrack');
+            await sleep(50);
+            return false;
+        }
+
+        function iniciarPasoAPaso() {
+            resetear();
+            pasoAPasoMode = true;
+            pasoActual = 0;
+            pasos = [];
+            pila = [];
+
+            const inicio = { fila: 1, col: 1 };
+            const fin = { fila: 6, col: 6 };
+
+            generarPasos(inicio, fin);
+
+            document.getElementById('estado').textContent = 'Modo Paso a Paso - Listo';
+            document.getElementById('pasoBtn').disabled = true;
+            document.getElementById('siguienteBtn').disabled = false;
+            document.getElementById('resolverBtn').disabled = true;
+            document.getElementById('stepInfo').style.display = 'block';
+
+            aplicarPaso(0);
+        }
+
+        function generarPasos(inicio, fin) {
+            const visitados = new Set();
+            const caminoActual = [];
+
+            function generarPasosRecursivo(fila, col) {
+                if (fila === fin.fila && col === fin.col) {
+                    pasos.push({
+                        tipo: 'solucion',
+                        fila,
+                        col,
+                        camino: [...caminoActual, { fila, col }],
+                        pila: [...caminoActual, { fila, col }]
+                    });
+                    return true;
+                }
+
+                if (!esValidaParaPaso(fila, col, visitados)) {
+                    return false;
+                }
+
+                visitados.add(`${fila},${col}`);
+                caminoActual.push({ fila, col });
+
+                pasos.push({
+                    tipo: 'visitar',
+                    fila,
+                    col,
+                    pila: [...caminoActual]
+                });
+
+                const direcciones = [
+                    { df: 0, dc: 1, nombre: '→' },
+                    { df: 1, dc: 0, nombre: '↓' },
+                    { df: 0, dc: -1, nombre: '←' },
+                    { df: -1, dc: 0, nombre: '↑' }
+                ];
+
+                for (const dir of direcciones) {
+                    const nuevaFila = fila + dir.df;
+                    const nuevaCol = col + dir.dc;
+
+                    if (generarPasosRecursivo(nuevaFila, nuevaCol)) {
+                        return true;
+                    }
+                }
+
+                caminoActual.pop();
+                pasos.push({
+                    tipo: 'backtrack',
+                    fila,
+                    col,
+                    pila: [...caminoActual]
+                });
+
+                return false;
+            }
+
+            generarPasosRecursivo(inicio.fila, inicio.col);
+        }
+
+        function esValidaParaPaso(fila, col, visitados) {
+            return fila >= 0 && fila < laberinto.length &&
+                   col >= 0 && col < laberinto[0].length &&
+                   laberinto[fila][col] !== '#' &&
+                   !visitados.has(`${fila},${col}`);
+        }
+
+        function aplicarPaso(indice) {
+            if (indice >= pasos.length) {
+                document.getElementById('estado').textContent = 'Paso a paso completado';
+                document.getElementById('siguienteBtn').disabled = true;
+                return;
+            }
+
+            const paso = pasos[indice];
+            pasoActual = indice;
+
+            // Limpiar celda actual anterior
+            document.querySelectorAll('.cell.current').forEach(cell => {
+                if (!cell.classList.contains('start') && !cell.classList.contains('end')) {
+                    cell.classList.remove('current');
+                    if (!cell.classList.contains('solution')) {
+                        cell.classList.add('visited');
+                    }
+                }
+            });
+
+            if (paso.tipo === 'visitar') {
+                actualizarCelda(paso.fila, paso.col, 'current');
+                document.getElementById('accion').textContent = `Visitando (${paso.fila}, ${paso.col})`;
+            } else if (paso.tipo === 'backtrack') {
+                const cell = document.getElementById(`cell-${paso.fila}-${paso.col}`);
+                if (cell) {
+                    cell.classList.add('backtrack');
+                    setTimeout(() => {
+                        cell.classList.remove('backtrack', 'current');
+                        cell.classList.add('visited');
+                    }, 500);
+                }
+                document.getElementById('accion').textContent = `Backtrack desde (${paso.fila}, ${paso.col})`;
+            } else if (paso.tipo === 'solucion') {
+                actualizarCelda(paso.fila, paso.col, 'current');
+                document.getElementById('accion').textContent = `¡Solución encontrada en (${paso.fila}, ${paso.col})!`;
+                camino = paso.camino;
+                mostrarCamino();
+            }
+
+            // Actualizar pila
+            const pilaTexto = paso.pila.map(p => `(${p.fila},${p.col})`).join(' → ');
+            document.getElementById('pila').textContent = pilaTexto || 'Vacía';
+            document.getElementById('posicion').textContent = `(${paso.fila}, ${paso.col})`;
+            document.getElementById('pasos').textContent = indice + 1;
+        }
+
+        function siguientePaso() {
+            aplicarPaso(pasoActual + 1);
+        }
+
+        function esValida(fila, col) {
+            return fila >= 0 && fila < laberinto.length &&
+                   col >= 0 && col < laberinto[0].length &&
+                   laberinto[fila][col] !== '#' &&
+                   laberintoEstado[fila][col] !== 'V';
+        }
+
+        function actualizarCelda(fila, col, tipo) {
+            const cell = document.getElementById(`cell-${fila}-${col}`);
+            if (cell) {
+                cell.className = 'cell';
+                if (laberinto[fila][col] === '#') {
+                    cell.classList.add('wall');
+                    cell.textContent = '█';
+                } else if (laberinto[fila][col] === 'S') {
+                    cell.classList.add('start');
+                    cell.textContent = 'S';
+                } else if (laberinto[fila][col] === 'E') {
+                    cell.classList.add('end');
+                    cell.textContent = 'E';
+                } else {
+                    cell.classList.add(tipo);
+                }
+            }
+        }
+
+        async function mostrarCaminoAnimado() {
+            if (camino.length === 0) return;
+
+            document.getElementById('pathInfo').style.display = 'block';
+            document.getElementById('pasos').textContent = camino.length;
+
+            let pathText = '';
+            camino.forEach((pos, i) => {
+                if (i > 0) pathText += ' → ';
+                pathText += `(${pos.fila},${pos.col})`;
+            });
+            document.getElementById('pathDetails').textContent = pathText;
+            document.getElementById('camino').textContent = `${camino.length} pasos`;
+
+            for (let i = 0; i < camino.length; i++) {
+                const pos = camino[i];
+                if (laberinto[pos.fila][pos.col] !== 'S' && laberinto[pos.fila][pos.col] !== 'E') {
+                    await sleep(50);
+                    actualizarCelda(pos.fila, pos.col, 'solution');
+                }
+            }
+        }
+
+        function mostrarCamino() {
+            if (camino.length === 0) return;
+
+            document.getElementById('pathInfo').style.display = 'block';
+            document.getElementById('pasos').textContent = camino.length;
+
+            let pathText = '';
+            camino.forEach((pos, i) => {
+                if (i > 0) pathText += ' → ';
+                pathText += `(${pos.fila},${pos.col})`;
+            });
+            document.getElementById('pathDetails').textContent = pathText;
+            document.getElementById('camino').textContent = `${camino.length} pasos`;
+
+            camino.forEach((pos, i) => {
+                if (laberinto[pos.fila][pos.col] !== 'S' && laberinto[pos.fila][pos.col] !== 'E') {
+                    setTimeout(() => {
+                        actualizarCelda(pos.fila, pos.col, 'solution');
+                    }, i * 30);
+                }
+            });
+        }
+
+        function resetear() {
+            laberintoEstado = laberinto.map(row => [...row]);
+            camino = [];
+            pasoAPasoMode = false;
+            pasos = [];
+            pasoActual = 0;
+            pila = [];
+            crearLaberinto();
+            document.getElementById('estado').textContent = 'Listo';
+            document.getElementById('pasos').textContent = '0';
+            document.getElementById('camino').textContent = '-';
+            document.getElementById('posicion').textContent = '-';
+            document.getElementById('pathInfo').style.display = 'none';
+            document.getElementById('stepInfo').style.display = 'none';
+            document.getElementById('pasoBtn').disabled = false;
+            document.getElementById('siguienteBtn').disabled = true;
+            document.getElementById('resolverBtn').disabled = false;
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        crearLaberinto();
+    </script>
+</body>
+</html>

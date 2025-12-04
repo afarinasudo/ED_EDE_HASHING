@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comparación: Cola vs Array para FIFO</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .comparison-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin: 30px 0;
+        }
+
+        .comparison-panel {
+            border: 3px solid;
+            border-radius: 15px;
+            padding: 20px;
+            background: #f9f9f9;
+        }
+
+        .comparison-panel.inefficient {
+            border-color: #f44336;
+            background: #ffebee;
+        }
+
+        .comparison-panel.efficient {
+            border-color: #4caf50;
+            background: #e8f5e9;
+        }
+
+        .panel-header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .panel-header.inefficient {
+            background: #f44336;
+            color: white;
+        }
+
+        .panel-header.efficient {
+            background: #4caf50;
+            color: white;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        input, button {
+            padding: 10px 15px;
+            font-size: 14px;
+            border-radius: 5px;
+            border: 2px solid;
+        }
+
+        input {
+            width: 120px;
+        }
+
+        button {
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .inefficient button {
+            background: #f44336;
+            color: white;
+            border-color: #d32f2f;
+        }
+
+        .efficient button {
+            background: #4caf50;
+            color: white;
+            border-color: #388e3c;
+        }
+
+        .structure-container {
+            min-height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 20px 0;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+        }
+
+        .queue-item, .array-item {
+            width: 70px;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 8px;
+            color: white;
+            animation: slideIn 0.3s ease-out;
+            position: relative;
+        }
+
+        .queue-item {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+
+        .queue-item.front {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            transform: scale(1.1);
+        }
+
+        .array-item {
+            background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+        }
+
+        .array-item.shifting {
+            background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+            animation: shift 1s ease-in-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes shift {
+            0% { transform: translateX(0); }
+            50% { transform: translateX(-80px); }
+            100% { transform: translateX(0); }
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .metric-card {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 4px solid;
+            text-align: center;
+        }
+
+        .metric-card.inefficient {
+            border-color: #f44336;
+        }
+
+        .metric-card.efficient {
+            border-color: #4caf50;
+        }
+
+        .metric-label {
+            font-size: 11px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .metric-value {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .metric-card.inefficient .metric-value {
+            color: #f44336;
+        }
+
+        .metric-card.efficient .metric-value {
+            color: #4caf50;
+        }
+
+        .comparison-summary {
+            margin-top: 30px;
+            padding: 20px;
+            background: #fff3cd;
+            border-radius: 10px;
+            border-left: 5px solid #ffc107;
+        }
+
+        .empty-message {
+            text-align: center;
+            color: #999;
+            font-size: 18px;
+        }
+
+        .operation-log {
+            margin-top: 15px;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 5px;
+            font-size: 11px;
+            max-height: 80px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚖️ Comparación: Cola vs Array para Operaciones FIFO</h1>
+
+        <div class="comparison-container">
+            <!-- Lado Ineficiente: Array -->
+            <div class="comparison-panel inefficient">
+                <div class="panel-header inefficient">
+                    ❌ INEFICIENTE: Usando Array
+                </div>
+
+                <div class="controls">
+                    <input type="text" id="valorInputInefficient" placeholder="Valor" maxlength="10">
+                    <button onclick="enqueueInefficient()">Enqueue</button>
+                    <button onclick="dequeueInefficient()" id="dequeueBtnInefficient">Dequeue</button>
+                </div>
+
+                <div class="structure-container" id="arrayContainer">
+                    <div class="empty-message">Array vacío</div>
+                </div>
+
+                <div class="metrics">
+                    <div class="metric-card inefficient">
+                        <div class="metric-label">Operaciones</div>
+                        <div class="metric-value" id="opsInefficient">0</div>
+                    </div>
+                    <div class="metric-card inefficient">
+                        <div class="metric-label">Dequeue</div>
+                        <div class="metric-value" id="complexityInefficient">O(n)</div>
+                    </div>
+                    <div class="metric-card inefficient">
+                        <div class="metric-label">Desplazamientos</div>
+                        <div class="metric-value" id="shiftsInefficient">0</div>
+                    </div>
+                </div>
+
+                <div class="operation-log" id="logInefficient">
+                    <strong>Log:</strong><br>
+                </div>
+            </div>
+
+            <!-- Lado Eficiente: Cola -->
+            <div class="comparison-panel efficient">
+                <div class="panel-header efficient">
+                    ✅ EFICIENTE: Usando Cola
+                </div>
+
+                <div class="controls">
+                    <input type="text" id="valorInputEfficient" placeholder="Valor" maxlength="10">
+                    <button onclick="enqueueEfficient()">Enqueue</button>
+                    <button onclick="dequeueEfficient()" id="dequeueBtnEfficient">Dequeue</button>
+                </div>
+
+                <div class="structure-container" id="queueContainer">
+                    <div class="empty-message">Cola vacía</div>
+                </div>
+
+                <div class="metrics">
+                    <div class="metric-card efficient">
+                        <div class="metric-label">Operaciones</div>
+                        <div class="metric-value" id="opsEfficient">0</div>
+                    </div>
+                    <div class="metric-card efficient">
+                        <div class="metric-label">Dequeue</div>
+                        <div class="metric-value" id="complexityEfficient">O(1)</div>
+                    </div>
+                    <div class="metric-card efficient">
+                        <div class="metric-label">Desplazamientos</div>
+                        <div class="metric-value" id="shiftsEfficient">0</div>
+                    </div>
+                </div>
+
+                <div class="operation-log" id="logEfficient">
+                    <strong>Log:</strong><br>
+                </div>
+            </div>
+        </div>
+
+        <div class="comparison-summary">
+            <h3>📊 Análisis de la Comparación</h3>
+            <p><strong>❌ Array (Ineficiente):</strong> Para hacer Dequeue, debe eliminar el primer elemento y desplazar TODOS los elementos restantes una posición hacia la izquierda. Complejidad: O(n)</p>
+            <p><strong>✅ Cola (Eficiente):</strong> Enqueue y Dequeue se realizan en los extremos sin desplazar elementos. Solo actualiza índices. Complejidad: O(1)</p>
+            <p><strong>💡 Conclusión:</strong> Para operaciones FIFO, usar una Cola evita desplazamientos costosos. Con 100 elementos, el array requiere 100 operaciones mientras que la cola solo 1.</p>
+        </div>
+    </div>
+
+    <script>
+        let arrayInefficient = [];
+        let opsInefficient = 0;
+        let shiftsInefficient = 0;
+
+        let queueEfficient = [];
+        let opsEfficient = 0;
+        let shiftsEfficient = 0;
+
+        function enqueueInefficient() {
+            const input = document.getElementById('valorInputInefficient');
+            const valor = input.value.trim();
+            if (valor === '') {
+                alert('Ingrese un valor');
+                return;
+            }
+
+            arrayInefficient.push(valor);
+            opsInefficient++;
+            updateArrayDisplay();
+            addLog('inefficient', `Enqueue(${valor}): O(1)`);
+            input.value = '';
+        }
+
+        function dequeueInefficient() {
+            if (arrayInefficient.length === 0) {
+                alert('Array vacío');
+                return;
+            }
+
+            // Simular desplazamiento de elementos
+            const container = document.getElementById('arrayContainer');
+            container.innerHTML = '';
+
+            arrayInefficient.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'array-item';
+                if (index === 0) {
+                    div.classList.add('shifting');
+                }
+                div.textContent = item;
+                container.appendChild(div);
+            });
+
+            const valor = arrayInefficient.shift(); // Elimina el primero y desplaza todo
+            shiftsInefficient += arrayInefficient.length; // Cada elemento se desplazó
+            opsInefficient += arrayInefficient.length + 1;
+
+            setTimeout(() => {
+                updateArrayDisplay();
+                addLog('inefficient', `Dequeue(${valor}): O(n) - Desplazó ${arrayInefficient.length + 1} elementos`);
+            }, 1000);
+        }
+
+        function updateArrayDisplay() {
+            const container = document.getElementById('arrayContainer');
+            container.innerHTML = '';
+
+            if (arrayInefficient.length === 0) {
+                container.innerHTML = '<div class="empty-message">Array vacío</div>';
+                document.getElementById('dequeueBtnInefficient').disabled = true;
+            } else {
+                document.getElementById('dequeueBtnInefficient').disabled = false;
+                arrayInefficient.forEach((item, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'array-item';
+                    if (index === 0) {
+                        div.textContent = item + ' (frente)';
+                    } else if (index === arrayInefficient.length - 1) {
+                        div.textContent = item + ' (final)';
+                    } else {
+                        div.textContent = item;
+                    }
+                    container.appendChild(div);
+                });
+            }
+
+            document.getElementById('opsInefficient').textContent = opsInefficient;
+            document.getElementById('shiftsInefficient').textContent = shiftsInefficient;
+        }
+
+        function enqueueEfficient() {
+            const input = document.getElementById('valorInputEfficient');
+            const valor = input.value.trim();
+            if (valor === '') {
+                alert('Ingrese un valor');
+                return;
+            }
+
+            queueEfficient.push(valor);
+            opsEfficient++;
+            updateQueueDisplay();
+            addLog('efficient', `Enqueue(${valor}): O(1)`);
+            input.value = '';
+        }
+
+        function dequeueEfficient() {
+            if (queueEfficient.length === 0) {
+                alert('Cola vacía');
+                return;
+            }
+
+            const valor = queueEfficient.shift();
+            opsEfficient++;
+            updateQueueDisplay();
+            addLog('efficient', `Dequeue(${valor}): O(1) - Sin desplazamientos`);
+        }
+
+        function updateQueueDisplay() {
+            const container = document.getElementById('queueContainer');
+            container.innerHTML = '';
+
+            if (queueEfficient.length === 0) {
+                container.innerHTML = '<div class="empty-message">Cola vacía</div>';
+                document.getElementById('dequeueBtnEfficient').disabled = true;
+            } else {
+                document.getElementById('dequeueBtnEfficient').disabled = false;
+                queueEfficient.forEach((item, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'queue-item';
+                    if (index === 0) {
+                        div.classList.add('front');
+                    }
+                    div.textContent = item;
+                    container.appendChild(div);
+                });
+            }
+
+            document.getElementById('opsEfficient').textContent = opsEfficient;
+            document.getElementById('shiftsEfficient').textContent = shiftsEfficient;
+        }
+
+        function addLog(type, message) {
+            const logElement = document.getElementById(`log${type === 'inefficient' ? 'Inefficient' : 'Efficient'}`);
+            const time = new Date().toLocaleTimeString();
+            logElement.innerHTML += `[${time}] ${message}<br>`;
+            logElement.scrollTop = logElement.scrollHeight;
+        }
+
+        document.getElementById('valorInputInefficient').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') enqueueInefficient();
+        });
+
+        document.getElementById('valorInputEfficient').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') enqueueEfficient();
+        });
+
+        updateArrayDisplay();
+        updateQueueDisplay();
+    </script>
+</body>
+</html>

@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualización: Tablas Hash - Direccionamiento Abierto</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        input, button {
+            padding: 12px 20px;
+            font-size: 16px;
+            border: 2px solid #fcb69f;
+            border-radius: 8px;
+        }
+
+        input {
+            width: 150px;
+        }
+
+        button {
+            background: #fcb69f;
+            color: #333;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #f9a085;
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .hash-table {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin: 30px 0;
+        }
+
+        .cell {
+            background: #f0f0f0;
+            border: 2px solid #fcb69f;
+            border-radius: 10px;
+            padding: 15px;
+            min-height: 100px;
+            text-align: center;
+            position: relative;
+        }
+
+        .cell-header {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+            padding: 5px;
+            background: #fcb69f;
+            border-radius: 5px;
+        }
+
+        .cell-content {
+            min-height: 50px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .cell.vacia {
+            background: #f9f9f9;
+            border-color: #ddd;
+        }
+
+        .cell.vacia .cell-header {
+            background: #ddd;
+            color: #999;
+        }
+
+        .cell.ocupada {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+        }
+
+        .cell.eliminada {
+            background: #ffe0e0;
+            border-color: #ff9999;
+        }
+
+        .cell.eliminada .cell-header {
+            background: #ff9999;
+        }
+
+        .hash-item {
+            font-weight: bold;
+        }
+
+        .hash-item .clave {
+            color: #333;
+            font-size: 18px;
+        }
+
+        .hash-item .valor {
+            color: #666;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        .empty-cell {
+            color: #999;
+            font-style: italic;
+        }
+
+        .info {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0f0f0;
+            border-radius: 8px;
+        }
+
+        .info p {
+            margin: 5px 0;
+            font-size: 18px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #fcb69f;
+        }
+
+        .stat-card h4 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .stat-card .value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #fcb69f;
+        }
+
+        .legend {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .legend-items {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 30px;
+            border-radius: 5px;
+            border: 2px solid #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔑 Visualización de Tablas Hash - Direccionamiento Abierto</h1>
+
+        <div class="controls">
+            <input type="number" id="claveInput" placeholder="Clave" min="0">
+            <input type="text" id="valorInput" placeholder="Valor" maxlength="20">
+            <button onclick="insertar()">Insertar</button>
+            <button onclick="buscar()" id="buscarBtn">Buscar</button>
+            <button onclick="eliminar()" id="eliminarBtn">Eliminar</button>
+            <button onclick="clearHash()">Limpiar</button>
+        </div>
+
+        <div class="hash-table" id="hashTable"></div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <h4>Capacidad</h4>
+                <div class="value" id="capacidad">11</div>
+            </div>
+            <div class="stat-card">
+                <h4>Elementos</h4>
+                <div class="value" id="elementos">0</div>
+            </div>
+            <div class="stat-card">
+                <h4>Factor de Carga</h4>
+                <div class="value" id="factorCarga">0.00</div>
+            </div>
+            <div class="stat-card">
+                <h4>Celdas Vacías</h4>
+                <div class="value" id="celdasVacias">11</div>
+            </div>
+            <div class="stat-card">
+                <h4>Celdas Eliminadas</h4>
+                <div class="value" id="celdasEliminadas">0</div>
+            </div>
+        </div>
+
+        <div class="info" id="info">
+            <p><strong>Última operación:</strong> <span id="lastOp">-</span></p>
+            <p><strong>Método:</strong> Double Hashing - h(k, i) = (h1(k) + i*h2(k)) mod m</p>
+        </div>
+
+        <div class="legend">
+            <h3>📖 Conceptos</h3>
+            <div class="legend-items">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #f9f9f9; border-color: #ddd;"></div>
+                    <span>VACÍA</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);"></div>
+                    <span>OCUPADA</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ffe0e0; border-color: #ff9999;"></div>
+                    <span>ELIMINADA</span>
+                </div>
+            </div>
+            <p style="margin-top: 15px;">
+                <strong>Direccionamiento Abierto:</strong> Todos los elementos se almacenan directamente en el array.<br><br>
+                <strong>Métodos de sondeo:</strong><br>
+                • Linear Probing: h(k, i) = (h'(k) + i) mod m<br>
+                • Quadratic Probing: h(k, i) = (h'(k) + c1*i + c2*i²) mod m<br>
+                • Double Hashing: h(k, i) = (h1(k) + i*h2(k)) mod m (usado aquí)<br><br>
+                <strong>Complejidad:</strong> O(1/(1-α)) promedio donde α es el factor de carga<br>
+                <strong>Factor de carga:</strong> Debe ser < 1, idealmente < 0.75
+            </p>
+        </div>
+    </div>
+
+    <script>
+        const CAPACIDAD = 11;
+        const VACIA = 0;
+        const OCUPADA = 1;
+        const ELIMINADA = 2;
+
+        let tabla = Array(CAPACIDAD).fill(null).map(() => ({ estado: VACIA, clave: null, valor: null }));
+        let cantidad = 0;
+        let lastOperation = '-';
+
+        function hash1(clave) {
+            return clave % CAPACIDAD;
+        }
+
+        function hash2(clave) {
+            return 7 - (clave % 7);
+        }
+
+        function doubleHashing(clave, intento) {
+            return (hash1(clave) + intento * hash2(clave)) % CAPACIDAD;
+        }
+
+        function buscarPosicion(clave, insertar) {
+            let intento = 0;
+            let primeraEliminada = -1;
+
+            while (intento < CAPACIDAD) {
+                const indice = doubleHashing(clave, intento);
+
+                if (tabla[indice].estado === VACIA) {
+                    if (insertar && primeraEliminada !== -1) {
+                        return primeraEliminada;
+                    }
+                    return indice;
+                } else if (tabla[indice].estado === ELIMINADA) {
+                    if (primeraEliminada === -1) {
+                        primeraEliminada = indice;
+                    }
+                } else if (tabla[indice].estado === OCUPADA) {
+                    if (tabla[indice].clave === clave) {
+                        return indice;
+                    }
+                }
+
+                intento++;
+            }
+
+            return insertar ? primeraEliminada : -1;
+        }
+
+        function insertar() {
+            const claveInput = document.getElementById('claveInput');
+            const valorInput = document.getElementById('valorInput');
+            const clave = parseInt(claveInput.value);
+            const valor = valorInput.value.trim();
+
+            if (isNaN(clave) || valor === '') {
+                alert('Por favor ingrese clave (número) y valor');
+                return;
+            }
+
+            if (cantidad >= CAPACIDAD * 0.75) {
+                if (!confirm('Factor de carga alto. ¿Continuar?')) {
+                    return;
+                }
+            }
+
+            const indice = buscarPosicion(clave, true);
+
+            if (indice === -1) {
+                alert('Tabla hash llena');
+                return;
+            }
+
+            if (tabla[indice].estado === OCUPADA && tabla[indice].clave === clave) {
+                tabla[indice].valor = valor;
+                lastOperation = `Actualizar: (${clave}, ${valor}) en posición ${indice}`;
+            } else {
+                tabla[indice].clave = clave;
+                tabla[indice].valor = valor;
+                tabla[indice].estado = OCUPADA;
+                cantidad++;
+                lastOperation = `Insertar: (${clave}, ${valor}) en posición ${indice}`;
+            }
+
+            claveInput.value = '';
+            valorInput.value = '';
+            updateDisplay();
+        }
+
+        function buscar() {
+            const claveInput = document.getElementById('claveInput');
+            const clave = parseInt(claveInput.value);
+
+            if (isNaN(clave)) {
+                alert('Por favor ingrese una clave');
+                return;
+            }
+
+            const indice = buscarPosicion(clave, false);
+
+            if (indice === -1 || tabla[indice].estado !== OCUPADA) {
+                lastOperation = `Buscar: clave ${clave} no encontrada`;
+                alert('Clave no encontrada');
+            } else {
+                lastOperation = `Buscar: clave ${clave} encontrada, valor: ${tabla[indice].valor}`;
+                alert(`Clave ${clave} encontrada: ${tabla[indice].valor}`);
+            }
+
+            claveInput.value = '';
+            updateDisplay();
+        }
+
+        function eliminar() {
+            const claveInput = document.getElementById('claveInput');
+            const clave = parseInt(claveInput.value);
+
+            if (isNaN(clave)) {
+                alert('Por favor ingrese una clave');
+                return;
+            }
+
+            const indice = buscarPosicion(clave, false);
+
+            if (indice === -1 || tabla[indice].estado !== OCUPADA) {
+                lastOperation = `Eliminar: clave ${clave} no encontrada`;
+                alert('Clave no encontrada');
+            } else {
+                tabla[indice].estado = ELIMINADA;
+                cantidad--;
+                lastOperation = `Eliminar: clave ${clave} eliminada (marcada) en posición ${indice}`;
+            }
+
+            claveInput.value = '';
+            updateDisplay();
+        }
+
+        function clearHash() {
+            tabla = Array(CAPACIDAD).fill(null).map(() => ({ estado: VACIA, clave: null, valor: null }));
+            cantidad = 0;
+            lastOperation = 'Limpiar';
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            const container = document.getElementById('hashTable');
+            container.innerHTML = '';
+
+            let celdasVacias = 0;
+            let celdasEliminadas = 0;
+
+            for (let i = 0; i < CAPACIDAD; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+
+                const header = document.createElement('div');
+                header.className = 'cell-header';
+                header.textContent = `[${i}]`;
+                cell.appendChild(header);
+
+                const content = document.createElement('div');
+                content.className = 'cell-content';
+
+                if (tabla[i].estado === VACIA) {
+                    cell.classList.add('vacia');
+                    const empty = document.createElement('div');
+                    empty.className = 'empty-cell';
+                    empty.textContent = 'VACÍA';
+                    content.appendChild(empty);
+                    celdasVacias++;
+                } else if (tabla[i].estado === ELIMINADA) {
+                    cell.classList.add('eliminada');
+                    const deleted = document.createElement('div');
+                    deleted.className = 'empty-cell';
+                    deleted.textContent = 'ELIMINADA';
+                    content.appendChild(deleted);
+                    celdasEliminadas++;
+                } else {
+                    cell.classList.add('ocupada');
+                    const item = document.createElement('div');
+                    item.className = 'hash-item';
+                    item.innerHTML = `<div class="clave">${tabla[i].clave}</div><div class="valor">${tabla[i].valor}</div>`;
+                    content.appendChild(item);
+                }
+
+                cell.appendChild(content);
+                container.appendChild(cell);
+            }
+
+            // Actualizar estadísticas
+            document.getElementById('elementos').textContent = cantidad;
+            document.getElementById('factorCarga').textContent = (cantidad / CAPACIDAD).toFixed(2);
+            document.getElementById('celdasVacias').textContent = celdasVacias;
+            document.getElementById('celdasEliminadas').textContent = celdasEliminadas;
+            document.getElementById('lastOp').textContent = lastOperation;
+        }
+
+        document.getElementById('claveInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                insertar();
+            }
+        });
+
+        updateDisplay();
+    </script>
+</body>
+</html>

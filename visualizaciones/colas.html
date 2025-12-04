@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualización: Colas (Queues)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        input, button {
+            padding: 12px 20px;
+            font-size: 16px;
+            border: 2px solid #11998e;
+            border-radius: 8px;
+        }
+
+        input {
+            width: 150px;
+        }
+
+        button {
+            background: #11998e;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #0d7a70;
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .queue-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 200px;
+            margin: 30px 0;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .queue-item {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            transition: all 0.3s;
+            animation: slideInRight 0.3s ease-out;
+            position: relative;
+        }
+
+        .queue-item.front {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            transform: scale(1.1);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.3);
+        }
+
+        .queue-item.front::before {
+            content: 'FRENTE';
+            position: absolute;
+            top: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 12px;
+            color: #f5576c;
+            font-weight: bold;
+        }
+
+        .queue-item.back::after {
+            content: 'FINAL';
+            position: absolute;
+            bottom: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 12px;
+            color: #38ef7d;
+            font-weight: bold;
+        }
+
+        .queue-item.removing {
+            animation: slideOutLeft 0.3s ease-in;
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes slideOutLeft {
+            from {
+                opacity: 1;
+                transform: translateX(0);
+            }
+            to {
+                opacity: 0;
+                transform: translateX(-50px);
+            }
+        }
+
+        .info {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0f0f0;
+            border-radius: 8px;
+        }
+
+        .info p {
+            margin: 5px 0;
+            font-size: 18px;
+        }
+
+        .empty-message {
+            text-align: center;
+            color: #999;
+            font-size: 20px;
+        }
+
+        .legend {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .legend h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 5px 0;
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 30px;
+            border-radius: 5px;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔄 Visualización de Colas (Queues)</h1>
+
+        <div class="controls">
+            <input type="text" id="valorInput" placeholder="Valor a insertar" maxlength="10">
+            <button onclick="enqueue()">Enqueue (Insertar)</button>
+            <button onclick="dequeue()" id="dequeueBtn">Dequeue (Eliminar)</button>
+            <button onclick="front()" id="frontBtn">Front (Ver frente)</button>
+            <button onclick="clearQueue()">Limpiar</button>
+        </div>
+
+        <div class="queue-container" id="queueContainer">
+            <div class="empty-message" id="emptyMessage">Cola vacía</div>
+        </div>
+
+        <div class="info" id="info">
+            <p><strong>Tamaño:</strong> <span id="size">0</span></p>
+            <p><strong>Última operación:</strong> <span id="lastOp">-</span></p>
+        </div>
+
+        <div class="legend">
+            <h3>📖 Conceptos</h3>
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);"></div>
+                <span><strong>FRENTE:</strong> Primer elemento (FIFO - First In, First Out)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);"></div>
+                <span><strong>FINAL:</strong> Último elemento insertado</span>
+            </div>
+            <p style="margin-top: 10px;">
+                <strong>Operaciones:</strong><br>
+                • <strong>Enqueue:</strong> Inserta elemento al final (O(1))<br>
+                • <strong>Dequeue:</strong> Elimina elemento del frente (O(1))<br>
+                • <strong>Front:</strong> Consulta elemento del frente sin eliminarlo (O(1))
+            </p>
+        </div>
+    </div>
+
+    <script>
+        let queue = [];
+        let lastOperation = '-';
+
+        function updateDisplay() {
+            const container = document.getElementById('queueContainer');
+            const emptyMessage = document.getElementById('emptyMessage');
+            const sizeSpan = document.getElementById('size');
+            const lastOpSpan = document.getElementById('lastOp');
+            const dequeueBtn = document.getElementById('dequeueBtn');
+            const frontBtn = document.getElementById('frontBtn');
+
+            // Limpiar contenedor
+            container.innerHTML = '';
+
+            if (queue.length === 0) {
+                container.innerHTML = '<div class="empty-message">Cola vacía</div>';
+                dequeueBtn.disabled = true;
+                frontBtn.disabled = true;
+            } else {
+                dequeueBtn.disabled = false;
+                frontBtn.disabled = false;
+
+                queue.forEach((valor, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'queue-item';
+
+                    if (index === 0) {
+                        item.classList.add('front');
+                    }
+                    if (index === queue.length - 1) {
+                        item.classList.add('back');
+                    }
+
+                    item.textContent = valor;
+                    container.appendChild(item);
+                });
+            }
+
+            sizeSpan.textContent = queue.length;
+            lastOpSpan.textContent = lastOperation;
+        }
+
+        function enqueue() {
+            const input = document.getElementById('valorInput');
+            const valor = input.value.trim();
+
+            if (valor === '') {
+                alert('Por favor ingrese un valor');
+                return;
+            }
+
+            queue.push(valor);
+            lastOperation = `Enqueue: ${valor}`;
+            input.value = '';
+            updateDisplay();
+        }
+
+        function dequeue() {
+            if (queue.length === 0) {
+                alert('Cola vacía, no se puede hacer dequeue');
+                return;
+            }
+
+            const item = document.querySelector('.queue-item.front');
+            if (item) {
+                item.classList.add('removing');
+                setTimeout(() => {
+                    const valor = queue.shift();
+                    lastOperation = `Dequeue: ${valor}`;
+                    updateDisplay();
+                }, 300);
+            }
+        }
+
+        function front() {
+            if (queue.length === 0) {
+                alert('Cola vacía, no hay elemento en el frente');
+                return;
+            }
+
+            const valor = queue[0];
+            lastOperation = `Front: ${valor}`;
+            alert(`Elemento en el frente: ${valor}`);
+            updateDisplay();
+        }
+
+        function clearQueue() {
+            queue = [];
+            lastOperation = 'Limpiar';
+            updateDisplay();
+        }
+
+        // Permitir Enter para enqueue
+        document.getElementById('valorInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                enqueue();
+            }
+        });
+
+        // Inicializar
+        updateDisplay();
+    </script>
+</body>
+</html>

@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualización: Listas Doblemente Enlazadas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        input, button, select {
+            padding: 12px 20px;
+            font-size: 16px;
+            border: 2px solid #fa709a;
+            border-radius: 8px;
+        }
+
+        input {
+            width: 150px;
+        }
+
+        select {
+            width: 200px;
+        }
+
+        button {
+            background: #fa709a;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #e85a7f;
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .list-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 300px;
+            margin: 30px 0;
+            flex-wrap: wrap;
+            gap: 15px;
+            padding: 20px;
+            overflow-x: auto;
+        }
+
+        .node {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .node-box {
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            position: relative;
+        }
+
+        .node-box.head {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transform: scale(1.1);
+        }
+
+        .node-box.head::before {
+            content: 'CABEZA';
+            position: absolute;
+            top: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 11px;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .node-box.tail {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .node-box.tail::after {
+            content: 'COLA';
+            position: absolute;
+            bottom: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 11px;
+            color: #f5576c;
+            font-weight: bold;
+        }
+
+        .arrow {
+            font-size: 30px;
+            color: #333;
+        }
+
+        .arrow.double {
+            display: flex;
+            gap: 5px;
+        }
+
+        .null {
+            color: #999;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .empty-message {
+            text-align: center;
+            color: #999;
+            font-size: 20px;
+        }
+
+        .node.removing {
+            animation: fadeOut 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes fadeOut {
+            from {
+                opacity: 1;
+            }
+            to {
+                opacity: 0;
+            }
+        }
+
+        .info {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0f0f0;
+            border-radius: 8px;
+        }
+
+        .info p {
+            margin: 5px 0;
+            font-size: 18px;
+        }
+
+        .direction-controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .legend {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔗 Visualización de Listas Doblemente Enlazadas</h1>
+
+        <div class="controls">
+            <input type="text" id="valorInput" placeholder="Valor" maxlength="10">
+            <select id="operacionSelect">
+                <option value="inicio">Insertar al inicio</option>
+                <option value="final">Insertar al final</option>
+            </select>
+            <button onclick="insertar()">Insertar</button>
+            <button onclick="eliminar()" id="eliminarBtn">Eliminar</button>
+            <button onclick="buscar()" id="buscarBtn">Buscar</button>
+            <button onclick="clearList()">Limpiar</button>
+        </div>
+
+        <div class="list-container" id="listContainer">
+            <div class="empty-message" id="emptyMessage">Lista vacía</div>
+        </div>
+
+        <div class="direction-controls">
+            <button onclick="mostrarForward()" style="background: #667eea;">Mostrar → (Adelante)</button>
+            <button onclick="mostrarBackward()" style="background: #f5576c;">Mostrar ← (Atrás)</button>
+        </div>
+
+        <div class="info" id="info">
+            <p><strong>Tamaño:</strong> <span id="size">0</span></p>
+            <p><strong>Dirección:</strong> <span id="direccion">Adelante</span></p>
+            <p><strong>Última operación:</strong> <span id="lastOp">-</span></p>
+        </div>
+
+        <div class="legend">
+            <h3>📖 Conceptos</h3>
+            <p>
+                <strong>Lista Doblemente Enlazada:</strong> Cada nodo tiene punteros al siguiente Y al anterior.<br><br>
+                <strong>Ventajas sobre lista simple:</strong><br>
+                • Puede recorrer en ambas direcciones<br>
+                • Eliminación más eficiente O(1) si tenemos el nodo<br>
+                • Inserción antes de un nodo es O(1)<br><br>
+                <strong>Desventajas:</strong><br>
+                • Más memoria por nodo (dos punteros)<br>
+                • Operaciones ligeramente más complejas
+            </p>
+        </div>
+    </div>
+
+    <script>
+        class NodoDoble {
+            constructor(valor) {
+                this.dato = valor;
+                this.anterior = null;
+                this.siguiente = null;
+            }
+        }
+
+        class ListaDoble {
+            constructor() {
+                this.cabeza = null;
+                this.cola = null;
+                this.tamano = 0;
+            }
+
+            insertarInicio(valor) {
+                const nuevoNodo = new NodoDoble(valor);
+                if (this.cabeza === null) {
+                    this.cabeza = this.cola = nuevoNodo;
+                } else {
+                    nuevoNodo.siguiente = this.cabeza;
+                    this.cabeza.anterior = nuevoNodo;
+                    this.cabeza = nuevoNodo;
+                }
+                this.tamano++;
+            }
+
+            insertarFinal(valor) {
+                const nuevoNodo = new NodoDoble(valor);
+                if (this.cola === null) {
+                    this.cabeza = this.cola = nuevoNodo;
+                } else {
+                    nuevoNodo.anterior = this.cola;
+                    this.cola.siguiente = nuevoNodo;
+                    this.cola = nuevoNodo;
+                }
+                this.tamano++;
+            }
+
+            eliminar(valor) {
+                let actual = this.cabeza;
+                while (actual !== null && actual.dato !== valor) {
+                    actual = actual.siguiente;
+                }
+
+                if (actual === null) return false;
+
+                if (actual.anterior !== null) {
+                    actual.anterior.siguiente = actual.siguiente;
+                } else {
+                    this.cabeza = actual.siguiente;
+                }
+
+                if (actual.siguiente !== null) {
+                    actual.siguiente.anterior = actual.anterior;
+                } else {
+                    this.cola = actual.anterior;
+                }
+
+                this.tamano--;
+                return true;
+            }
+
+            buscar(valor) {
+                let actual = this.cabeza;
+                let posicion = 0;
+                while (actual !== null) {
+                    if (actual.dato === valor) {
+                        return posicion;
+                    }
+                    actual = actual.siguiente;
+                    posicion++;
+                }
+                return -1;
+            }
+        }
+
+        let lista = new ListaDoble();
+        let lastOperation = '-';
+        let direccion = 'forward';
+
+        function updateDisplay() {
+            const container = document.getElementById('listContainer');
+            const emptyMessage = document.getElementById('emptyMessage');
+            const sizeSpan = document.getElementById('size');
+            const lastOpSpan = document.getElementById('lastOp');
+            const direccionSpan = document.getElementById('direccion');
+            const eliminarBtn = document.getElementById('eliminarBtn');
+            const buscarBtn = document.getElementById('buscarBtn');
+
+            container.innerHTML = '';
+
+            if (lista.cabeza === null) {
+                container.innerHTML = '<div class="empty-message">Lista vacía</div>';
+                eliminarBtn.disabled = true;
+                buscarBtn.disabled = true;
+            } else {
+                eliminarBtn.disabled = false;
+                buscarBtn.disabled = false;
+
+                if (direccion === 'forward') {
+                    mostrarForward();
+                } else {
+                    mostrarBackward();
+                }
+            }
+
+            sizeSpan.textContent = lista.tamano;
+            lastOpSpan.textContent = lastOperation;
+            direccionSpan.textContent = direccion === 'forward' ? 'Adelante' : 'Atrás';
+        }
+
+        function mostrarForward() {
+            direccion = 'forward';
+            const container = document.getElementById('listContainer');
+            container.innerHTML = '';
+
+            let actual = lista.cabeza;
+            let esPrimero = true;
+
+            while (actual !== null) {
+                const nodeDiv = document.createElement('div');
+                nodeDiv.className = 'node';
+
+                if (actual.anterior !== null) {
+                    const arrowLeft = document.createElement('span');
+                    arrowLeft.className = 'arrow';
+                    arrowLeft.textContent = '↔';
+                    nodeDiv.appendChild(arrowLeft);
+                } else {
+                    const nullSpan = document.createElement('span');
+                    nullSpan.className = 'null';
+                    nullSpan.textContent = 'NULL';
+                    nodeDiv.appendChild(nullSpan);
+                }
+
+                const box = document.createElement('div');
+                box.className = 'node-box';
+                if (esPrimero) {
+                    box.classList.add('head');
+                }
+                if (actual === lista.cola) {
+                    box.classList.add('tail');
+                }
+                box.textContent = actual.dato;
+                nodeDiv.appendChild(box);
+
+                if (actual.siguiente !== null) {
+                    const arrowRight = document.createElement('span');
+                    arrowRight.className = 'arrow';
+                    arrowRight.textContent = '↔';
+                    nodeDiv.appendChild(arrowRight);
+                } else {
+                    const nullSpan = document.createElement('span');
+                    nullSpan.className = 'null';
+                    nullSpan.textContent = 'NULL';
+                    nodeDiv.appendChild(nullSpan);
+                }
+
+                container.appendChild(nodeDiv);
+                actual = actual.siguiente;
+                esPrimero = false;
+            }
+        }
+
+        function mostrarBackward() {
+            direccion = 'backward';
+            const container = document.getElementById('listContainer');
+            container.innerHTML = '';
+
+            let actual = lista.cola;
+            let esUltimo = true;
+
+            while (actual !== null) {
+                const nodeDiv = document.createElement('div');
+                nodeDiv.className = 'node';
+
+                if (actual.siguiente !== null) {
+                    const arrowRight = document.createElement('span');
+                    arrowRight.className = 'arrow';
+                    arrowRight.textContent = '↔';
+                    nodeDiv.appendChild(arrowRight);
+                } else {
+                    const nullSpan = document.createElement('span');
+                    nullSpan.className = 'null';
+                    nullSpan.textContent = 'NULL';
+                    nodeDiv.appendChild(nullSpan);
+                }
+
+                const box = document.createElement('div');
+                box.className = 'node-box';
+                if (esUltimo) {
+                    box.classList.add('tail');
+                }
+                if (actual === lista.cabeza) {
+                    box.classList.add('head');
+                }
+                box.textContent = actual.dato;
+                nodeDiv.appendChild(box);
+
+                if (actual.anterior !== null) {
+                    const arrowLeft = document.createElement('span');
+                    arrowLeft.className = 'arrow';
+                    arrowLeft.textContent = '↔';
+                    nodeDiv.appendChild(arrowLeft);
+                } else {
+                    const nullSpan = document.createElement('span');
+                    nullSpan.className = 'null';
+                    nullSpan.textContent = 'NULL';
+                    nodeDiv.appendChild(nullSpan);
+                }
+
+                container.appendChild(nodeDiv);
+                actual = actual.anterior;
+                esUltimo = false;
+            }
+        }
+
+        function insertar() {
+            const input = document.getElementById('valorInput');
+            const select = document.getElementById('operacionSelect');
+            const valor = input.value.trim();
+
+            if (valor === '') {
+                alert('Por favor ingrese un valor');
+                return;
+            }
+
+            if (select.value === 'inicio') {
+                lista.insertarInicio(valor);
+                lastOperation = `Insertar al inicio: ${valor}`;
+            } else {
+                lista.insertarFinal(valor);
+                lastOperation = `Insertar al final: ${valor}`;
+            }
+
+            input.value = '';
+            updateDisplay();
+        }
+
+        function eliminar() {
+            const input = document.getElementById('valorInput');
+            const valor = input.value.trim();
+
+            if (valor === '') {
+                alert('Por favor ingrese un valor a eliminar');
+                return;
+            }
+
+            if (lista.eliminar(valor)) {
+                lastOperation = `Eliminar: ${valor} (encontrado)`;
+            } else {
+                lastOperation = `Eliminar: ${valor} (no encontrado)`;
+                alert('Valor no encontrado');
+            }
+
+            input.value = '';
+            updateDisplay();
+        }
+
+        function buscar() {
+            const input = document.getElementById('valorInput');
+            const valor = input.value.trim();
+
+            if (valor === '') {
+                alert('Por favor ingrese un valor a buscar');
+                return;
+            }
+
+            const posicion = lista.buscar(valor);
+            if (posicion !== -1) {
+                lastOperation = `Buscar: ${valor} (encontrado en posición ${posicion})`;
+                alert(`Valor encontrado en posición ${posicion}`);
+            } else {
+                lastOperation = `Buscar: ${valor} (no encontrado)`;
+                alert('Valor no encontrado');
+            }
+
+            input.value = '';
+            updateDisplay();
+        }
+
+        function clearList() {
+            lista = new ListaDoble();
+            lastOperation = 'Limpiar';
+            updateDisplay();
+        }
+
+        document.getElementById('valorInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                insertar();
+            }
+        });
+
+        updateDisplay();
+    </script>
+</body>
+</html>

@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comparación: Pila vs Array para LIFO</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .comparison-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin: 30px 0;
+        }
+
+        .comparison-panel {
+            border: 3px solid;
+            border-radius: 15px;
+            padding: 20px;
+            background: #f9f9f9;
+        }
+
+        .comparison-panel.inefficient {
+            border-color: #f44336;
+            background: #ffebee;
+        }
+
+        .comparison-panel.efficient {
+            border-color: #4caf50;
+            background: #e8f5e9;
+        }
+
+        .panel-header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .panel-header.inefficient {
+            background: #f44336;
+            color: white;
+        }
+
+        .panel-header.efficient {
+            background: #4caf50;
+            color: white;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        input, button {
+            padding: 10px 15px;
+            font-size: 14px;
+            border-radius: 5px;
+            border: 2px solid;
+        }
+
+        input {
+            width: 120px;
+        }
+
+        button {
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .inefficient button {
+            background: #f44336;
+            color: white;
+            border-color: #d32f2f;
+        }
+
+        .inefficient button:hover {
+            background: #d32f2f;
+        }
+
+        .efficient button {
+            background: #4caf50;
+            color: white;
+            border-color: #388e3c;
+        }
+
+        .efficient button:hover {
+            background: #388e3c;
+        }
+
+        .structure-container {
+            min-height: 300px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 20px 0;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+        }
+
+        .stack-item, .array-item {
+            width: 150px;
+            height: 50px;
+            margin: 3px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 8px;
+            color: white;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .stack-item {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .stack-item.top {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            transform: scale(1.1);
+        }
+
+        .array-item {
+            background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+        }
+
+        .array-item.active {
+            background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+            animation: highlight 0.5s;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes highlight {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .metric-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid;
+        }
+
+        .metric-card.inefficient {
+            border-color: #f44336;
+        }
+
+        .metric-card.efficient {
+            border-color: #4caf50;
+        }
+
+        .metric-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .metric-value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .metric-card.inefficient .metric-value {
+            color: #f44336;
+        }
+
+        .metric-card.efficient .metric-value {
+            color: #4caf50;
+        }
+
+        .comparison-summary {
+            margin-top: 30px;
+            padding: 20px;
+            background: #fff3cd;
+            border-radius: 10px;
+            border-left: 5px solid #ffc107;
+        }
+
+        .comparison-summary h3 {
+            color: #856404;
+            margin-bottom: 15px;
+        }
+
+        .comparison-item {
+            display: flex;
+            align-items: center;
+            margin: 10px 0;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+        }
+
+        .comparison-item .icon {
+            font-size: 24px;
+            margin-right: 15px;
+        }
+
+        .empty-message {
+            text-align: center;
+            color: #999;
+            font-size: 18px;
+        }
+
+        .operation-log {
+            margin-top: 15px;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 5px;
+            font-size: 12px;
+            max-height: 100px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚖️ Comparación: Pila vs Array para Operaciones LIFO</h1>
+
+        <div class="comparison-container">
+            <!-- Lado Ineficiente: Array -->
+            <div class="comparison-panel inefficient">
+                <div class="panel-header inefficient">
+                    ❌ INEFICIENTE: Usando Array
+                </div>
+
+                <div class="controls">
+                    <input type="text" id="valorInputInefficient" placeholder="Valor" maxlength="10">
+                    <button onclick="pushInefficient()">Push</button>
+                    <button onclick="popInefficient()" id="popBtnInefficient">Pop</button>
+                </div>
+
+                <div class="structure-container">
+                    <div id="arrayContainer" class="empty-message">Array vacío</div>
+                </div>
+
+                <div class="metrics">
+                    <div class="metric-card inefficient">
+                        <div class="metric-label">Operaciones</div>
+                        <div class="metric-value" id="opsInefficient">0</div>
+                    </div>
+                    <div class="metric-card inefficient">
+                        <div class="metric-label">Complejidad</div>
+                        <div class="metric-value" id="complexityInefficient">O(n)</div>
+                    </div>
+                </div>
+
+                <div class="operation-log" id="logInefficient">
+                    <strong>Log de operaciones:</strong><br>
+                </div>
+            </div>
+
+            <!-- Lado Eficiente: Pila -->
+            <div class="comparison-panel efficient">
+                <div class="panel-header efficient">
+                    ✅ EFICIENTE: Usando Pila
+                </div>
+
+                <div class="controls">
+                    <input type="text" id="valorInputEfficient" placeholder="Valor" maxlength="10">
+                    <button onclick="pushEfficient()">Push</button>
+                    <button onclick="popEfficient()" id="popBtnEfficient">Pop</button>
+                </div>
+
+                <div class="structure-container">
+                    <div id="stackContainer" class="empty-message">Pila vacía</div>
+                </div>
+
+                <div class="metrics">
+                    <div class="metric-card efficient">
+                        <div class="metric-label">Operaciones</div>
+                        <div class="metric-value" id="opsEfficient">0</div>
+                    </div>
+                    <div class="metric-card efficient">
+                        <div class="metric-label">Complejidad</div>
+                        <div class="metric-value" id="complexityEfficient">O(1)</div>
+                    </div>
+                </div>
+
+                <div class="operation-log" id="logEfficient">
+                    <strong>Log de operaciones:</strong><br>
+                </div>
+            </div>
+        </div>
+
+        <div class="comparison-summary">
+            <h3>📊 Análisis de la Comparación</h3>
+            <div class="comparison-item">
+                <span class="icon">❌</span>
+                <div>
+                    <strong>Array (Ineficiente):</strong> Para hacer Pop, debe recorrer todo el array para encontrar el último elemento,
+                    luego desplazar todos los elementos. Complejidad: O(n)
+                </div>
+            </div>
+            <div class="comparison-item">
+                <span class="icon">✅</span>
+                <div>
+                    <strong>Pila (Eficiente):</strong> Push y Pop se realizan directamente en el tope sin necesidad de recorrer.
+                    Complejidad: O(1)
+                </div>
+            </div>
+            <div class="comparison-item">
+                <span class="icon">💡</span>
+                <div>
+                    <strong>Conclusión:</strong> Para operaciones LIFO (Last In, First Out), usar una Pila es mucho más eficiente.
+                    El array requiere O(n) operaciones mientras que la pila solo requiere O(1).
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Estructura ineficiente: Array
+        let arrayInefficient = [];
+        let opsInefficient = 0;
+
+        // Estructura eficiente: Pila
+        let stackEfficient = [];
+        let opsEfficient = 0;
+
+        function pushInefficient() {
+            const input = document.getElementById('valorInputInefficient');
+            const valor = input.value.trim();
+            if (valor === '') {
+                alert('Ingrese un valor');
+                return;
+            }
+
+            // Array: simplemente agregar al final - O(1)
+            arrayInefficient.push(valor);
+            opsInefficient++;
+            updateArrayDisplay();
+            addLog('inefficient', `Push(${valor}): O(1) - Agregado al final`);
+            input.value = '';
+        }
+
+        function popInefficient() {
+            if (arrayInefficient.length === 0) {
+                alert('Array vacío');
+                return;
+            }
+
+            // Array: Para obtener el último, necesita recorrer - O(n)
+            // Simulamos el proceso ineficiente
+            const container = document.getElementById('arrayContainer');
+            container.innerHTML = '';
+
+            let steps = 0;
+            arrayInefficient.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'array-item';
+                if (index === arrayInefficient.length - 1) {
+                    div.classList.add('active');
+                }
+                div.textContent = item;
+                container.appendChild(div);
+                steps++;
+            });
+
+            opsInefficient += arrayInefficient.length; // Simula recorrer todo el array
+            const valor = arrayInefficient.pop();
+
+            setTimeout(() => {
+                updateArrayDisplay();
+                addLog('inefficient', `Pop(${valor}): O(n) - Recorrió ${steps} elementos`);
+            }, 1000);
+        }
+
+        function updateArrayDisplay() {
+            const container = document.getElementById('arrayContainer');
+            container.innerHTML = '';
+
+            if (arrayInefficient.length === 0) {
+                container.innerHTML = '<div class="empty-message">Array vacío</div>';
+                document.getElementById('popBtnInefficient').disabled = true;
+            } else {
+                document.getElementById('popBtnInefficient').disabled = false;
+                arrayInefficient.forEach((item, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'array-item';
+                    if (index === arrayInefficient.length - 1) {
+                        div.textContent = item + ' (último)';
+                    } else {
+                        div.textContent = item;
+                    }
+                    container.appendChild(div);
+                });
+            }
+
+            document.getElementById('opsInefficient').textContent = opsInefficient;
+            document.getElementById('complexityInefficient').textContent =
+                arrayInefficient.length > 0 ? 'O(n)' : 'O(1)';
+        }
+
+        function pushEfficient() {
+            const input = document.getElementById('valorInputEfficient');
+            const valor = input.value.trim();
+            if (valor === '') {
+                alert('Ingrese un valor');
+                return;
+            }
+
+            // Pila: agregar al tope - O(1)
+            stackEfficient.push(valor);
+            opsEfficient++;
+            updateStackDisplay();
+            addLog('efficient', `Push(${valor}): O(1) - Agregado al tope`);
+            input.value = '';
+        }
+
+        function popEfficient() {
+            if (stackEfficient.length === 0) {
+                alert('Pila vacía');
+                return;
+            }
+
+            // Pila: eliminar del tope - O(1)
+            const valor = stackEfficient.pop();
+            opsEfficient++;
+            updateStackDisplay();
+            addLog('efficient', `Pop(${valor}): O(1) - Eliminado del tope`);
+        }
+
+        function updateStackDisplay() {
+            const container = document.getElementById('stackContainer');
+            container.innerHTML = '';
+
+            if (stackEfficient.length === 0) {
+                container.innerHTML = '<div class="empty-message">Pila vacía</div>';
+                document.getElementById('popBtnEfficient').disabled = true;
+            } else {
+                document.getElementById('popBtnEfficient').disabled = false;
+                for (let i = stackEfficient.length - 1; i >= 0; i--) {
+                    const div = document.createElement('div');
+                    div.className = 'stack-item';
+                    if (i === stackEfficient.length - 1) {
+                        div.classList.add('top');
+                    }
+                    div.textContent = stackEfficient[i];
+                    container.appendChild(div);
+                }
+            }
+
+            document.getElementById('opsEfficient').textContent = opsEfficient;
+            document.getElementById('complexityEfficient').textContent = 'O(1)';
+        }
+
+        function addLog(type, message) {
+            const logElement = document.getElementById(`log${type === 'inefficient' ? 'Inefficient' : 'Efficient'}`);
+            const time = new Date().toLocaleTimeString();
+            logElement.innerHTML += `[${time}] ${message}<br>`;
+            logElement.scrollTop = logElement.scrollHeight;
+        }
+
+        // Permitir Enter
+        document.getElementById('valorInputInefficient').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') pushInefficient();
+        });
+
+        document.getElementById('valorInputEfficient').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') pushEfficient();
+        });
+
+        // Inicializar
+        updateArrayDisplay();
+        updateStackDisplay();
+    </script>
+</body>
+</html>
